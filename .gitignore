@@ -1,0 +1,18 @@
+# 依赖
+dev/node_modules/
+
+# 本地测试产物与历史快照（不入库）
+dev/artifacts/
+dev/backup/
+dev/patches/
+dev/*.log
+nul
+
+# 图片默认忽略，只保留仓库用图与主屏幕图标
+*.png
+!docs/screenshots/*.png
+!icon-*.png
+
+# 系统垃圾
+.DS_Store
+Thumbs.db

@@ -1,0 +1,16 @@
+{
+  "name": "清场 CLEARFIELD",
+  "short_name": "清场",
+  "description": "五分钟清屏的肉鸽清版小游戏：术式、符印、进化与冰火雷元素反应",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#04060b",
+  "theme_color": "#04060b",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

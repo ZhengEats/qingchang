@@ -1,0 +1,203 @@
+# CLEARFIELD · 清场
+
+__A portrait-first mobile roguelite survivor-like: 2-minute stages, infinite stages and infinite level-ups — build a kit, then wipe the screen in one go.__
+
+**English** · [简体中文](README_ZH.md)
+
+Play now: **<https://wenpingan.online:37821/qingchang/>** (HTTPS, opens straight in a mobile browser; add to Home Screen for a fullscreen app)
+
+![Gameplay demo](docs/screenshots/demo.gif)
+
+---
+
+> CLEARFIELD is a single-player roguelite arena shooter in the vein of *Vampire Survivors*. There is no win screen, only death; each stage lasts 2:00 and always runs the same beat — warm-up → build-up → 0:33 horde → breather → pressure → pre-encircle → **1:26 encirclement (400 enemies spawn in a ring)** → cleanup — then the next stage starts immediately, harder. Your only two jobs: keep moving, and use every three-way pick to assemble a kit out of 6 skills, 9 runes, 6 evolutions and fire/ice/bolt elemental reactions.
+>
+> There is exactly one fun hypothesis to prove: **"within any 5-minute run, the player gets at least one screen clear that they built up themselves."** A "clear" is therefore not a VFX — it is a judged event, written to the result screen.
+
+## ✨ Highlights
+
+- __🧩 Four layers of kit, not just upgrades__ — 6 **skills** (active, up to 4 slots, Lv1–5, level 3 changes behaviour), 9 **runes** (rule-bending passives, stackable), 6 **evolutions** (max skill + its rune → gold evolution card that rewrites the skill), 3 **elemental reactions** (fire / ice / bolt). No growth line is just "+damage".
+- __❄️🔥⚡ Reactions you can actually trigger__ — put two elements on the same enemy: **Melt** (ice+fire, 240% single + splash), **Overload** (fire+bolt, 160% AoE + knockback), **Superconduct** (ice+bolt, 80% AoE + 3s vulnerability). Reaction text is enlarged, with a white flash and slow-mo, and counted on the result screen.
+- __✨ A clear is a judged event__ — kills-per-window plus peak on-screen count, in three tiers (big / local / loose). When it fires: white flash, 0.28s slow-mo, camera shake. To clear the screen you must first herd the crowd, then let go.
+- __⏱️ 2:00 stages, endless stages, endless levels__ — each stage scales HP ×1.52^(n−1), damage +22%, speed +8% (cap 2.05×), density +30%; the XP curve `ceil(14 × 1.17^lv)` never caps.
+- __👹 The roster changes per stage__ — stage 1: grunt / fast / tank; from stage 2: **splitter** (splits into two shards on death); from stage 3: **spitter** (keeps distance, strafes, spits darts); the table caps at stage 4 and scales by numbers afterwards.
+- __📱 Portrait first, landscape still works__ — portrait uses a 1000×1600 field with a follow camera, landscape keeps the 1600×1000 full-map view (same area, so spawn rates / thresholds / scaling are identical). Hold anywhere on screen to drag a virtual joystick; HUD, card pick and result screens all reflow for portrait.
+- __🧱 One file, zero dependencies, zero build__ — the whole game is `index.html` (~105 KB), Canvas 2D + vanilla JS, no runtime assets; ships a manifest and home-screen icons so it can be added to the Home Screen.
+
+## 🕹️ How to play
+
+| Platform | Controls |
+|---|---|
+| Mobile portrait | **Hold anywhere and drag** = virtual joystick; tap a card to pick; `❚❚` = pause; tap "Revive" after going down |
+| Desktop | `WASD` / arrows to move; `1 / 2 / 3` or click to pick a card; `R` revive; `P` / `Esc` pause; `Space` play again |
+
+A run: 4 grunts at the start → collect green shards to level up → pick one of three (new skill / skill upgrade / crossbow / rune / evolution) → every 2 upgrades unlock one more skill slot (max 4) → 0:33 horde, 1:26 encirclement → one revive per run (60% HP, shoves nearby enemies, 2.6s invulnerability) → game over at 0 HP.
+
+Debug parameters (append to URL): `?speed=1..8` fast-forward, `?god=1` ignore damage (for watching VFX / profiling only, not a real difficulty mode).
+
+## 🖼️ Screenshots
+
+The GIF on top covers 1:24–1:31: encirclement warning → 400 spawn in a ring → screen clear → evolution notice. Everything below is from real runs (mobile portrait 390×844, dpr 2; desktop landscape 1280×800).
+
+| Title screen | First 20 seconds | Pick-3 · gold evolution card |
+| --- | --- | --- |
+| ![Start](docs/screenshots/01-start.png) | ![Early](docs/screenshots/02-early.png) | ![Evolution](docs/screenshots/05-evolution.png) |
+
+| Reaction "Melt" | Encirclement warning (1:25) | 1:26 encirclement · 400 in a ring |
+| --- | --- | --- |
+| ![Melt](docs/screenshots/03-reaction.png) | ![Warning](docs/screenshots/06-surge-warn.png) | ![Surge](docs/screenshots/06-surge.png) |
+
+| Screen-clear flash | 0.3s after the clear (slow-mo) | Stage 2 (purple field, splitters arrive) |
+| --- | --- | --- |
+| ![Clear flash](docs/screenshots/07-bigclear.png) | ![After clear](docs/screenshots/07-bigclear-b.png) | ![Stage 2](docs/screenshots/08-stage2.png) |
+
+| Result (top) | Result (bottom · build / runes / reactions / evolution) | Desktop landscape (1:40 encirclement · full-map view) |
+| --- | --- | --- |
+| ![Result](docs/screenshots/09-result.png) | ![Result bottom](docs/screenshots/10-result-bottom.png) | ![Desktop](docs/screenshots/13-desktop-surge.png) |
+
+## 🌀 Core loop
+
+- **Moment to moment (0–30s):** move → kill with the crossbow → shards magnetise (far shards fly back after 1.2s) → level up. Targets written into the result screen: first kill ≤ 8s, first pickup ≤ 15s, first-offer dwell ≤ 6s.
+- **Per stage (2:00):** build-up → 0:33 horde (66 in a ring) → 1:26 encirclement (400 in a ring, cap 700) → cleanup & pick up shards → next stage. Tension comes from "herd, then release"; the window where a clear is possible is 1:26–1:45.
+- **Long term (hours):** endless stages × per-stage scaling + uncapped levels. Surviving 1:30 longer is one more round of build growth. "Which stage did you die on" is the only score.
+
+## 🧩 Systems
+
+### Skills (6, max 4 slots, Lv1–5, behaviour changes at Lv3)
+
+| Skill | Element | Behaviour (Lv1 → Lv5) | Evolution (max + rune) |
+| --- | --- | --- | --- |
+| Orbiting blades | Physical | 2 blades orbit you → 6 → throw a blade every 1.4s → bigger & harder → +30% spin | **Blade Wheel** (Sharp): 8 permanent blades, ring of flying blades every 1.2s |
+| Lightning | Bolt | Strike densest spot every 2.4s (160%) + Shock → chain +2, 1.5s field → chain +5 | **Thunderstorm** (Conduct): 3 strikes at once, fields link into a 3s grid |
+| Frost ring | Ice | Expanding ring: 25% slow, 2 stacks freeze → radius 260, frozen enemies take +30% | **Absolute Zero** (Break Ice): frozen enemies shatter into shards that chain-freeze |
+| Ember | Fire | Moving leaves a burning trail (+1 burn, 35% per 0.42s) → standing still 0.6s self-ignites a fire ring → burning kills explode | **Inferno** (Burnheart): wider trail, maxed burn stacks detonate instantly |
+| Boomerang blade | Physical | Throw a returning blade every 2.6s (hits on the way out and back) → 3 blades → return pulls enemies in → kills cut cooldown | **Thousand Blades** (Rapid): 5 blades, return always crits (×2), cooldown −30% |
+| Meteor | Fire | Mark the densest spot every 4.2s, impact after 0.6s (r 120, 220%) → 2 meteors → burning ground | **Skyfall** (Charged Core): full charge calls 3 meteors, cooldown −25% |
+
+If a skill hits Lv5 without its evolution rune, the next pick-3 **guarantees** that rune card (labelled "evolution key"); once the pair is complete, the evolution card is **guaranteed** in the next offer.
+
+### Runes (9, stackable)
+
+| Rune | Effect per stack | Cap |
+| --- | --- | --- |
+| Sharp | +20% power (damage base for all skills) | none |
+| Rapid | −8% cooldown for all skills | none |
+| Break Ice | +30% damage vs slowed / frozen | 3 |
+| Burnheart | +1 max burn stack; each stack = +5% damage taken | 3 |
+| Conduct | Lightning chains to +1 extra target | 3 |
+| Charged Core | Kills charge a meter; at 100% release an Overload Nova (r 280, 180%) | 3 |
+| Storm | Picking up a shard discharges 60% within 80 radius | 3 |
+| Gale | +12% move speed, +15% damage while moving | 3 |
+| Ward | +25 max HP, +0.2s invulnerability after a hit | none |
+
+### Elemental reactions (3)
+
+| Reaction | Trigger | Effect |
+| --- | --- | --- |
+| Melt | Fire + Ice | 240% single target + 70% splash in r 95; consumes burn & chill |
+| Overload | Fire + Bolt | 160% in r 110 + knockback 26; one shock jump |
+| Superconduct | Ice + Bolt | 80% in r 100 + 3s vulnerability (+25% damage taken) |
+
+Statuses: **Shock** (on hit, jumps 50% to 2 neighbours for 2.6s), **Burn** (7% power × stacks every 0.5s, 3 stacks by default), **Chill / Freeze** (2 stacks freeze 0.8–1.4s; frozen enemies stop moving).
+
+### Main weapon: Hunting crossbow (Lv1–8)
+
+Single → twin shot → pierce 1 → longbow (+120 range, +15% bolt speed) → explosive bolts (r 70) → triple shot → piercing blast (r 95) → finisher (+20% damage, 25% chain explosion on kill).
+
+## ⏱️ Stage pacing (120 seconds per stage, looping)
+
+| Stage time | Phase | What happens |
+| --- | --- | --- |
+| 0:00–0:11 | Warm-up | ~3.2 spawns/s, enemies from the first second |
+| 0:11–0:33 | Build-up | density rises, first upgrades cluster here |
+| **0:33** | Horde | 66 enemies spawn in a ring + warning banner |
+| 0:47–0:57 | Breather | drops to ~2.7/s, sets up the next push |
+| 0:57–1:16 | Pressure | mixed roster |
+| 1:16–1:26 | Pre-encircle | density ramps fast |
+| **1:26–1:45** | **Encirclement** | 400 enemies in a ring, on-screen cap 700 |
+| 1:45–2:00 | Cleanup | spawning stops, clear leftovers & collect shards |
+
+- Scripted bursts: 0:01 (4), 0:22 (wedge of 12), 0:33 (ring of 66), 1:26 (ring of 400).
+- Clear judgement: **big** = ≥180 kills in 3s with peak ≥280 on screen; **local** = ≥60 in 2s with peak ≥100; **loose** = ≥300 in 6s with peak ≥150. Big/local fire the flash and slow-mo.
+- Monsters: grunt, fast, tank (slow, 14 dmg), splitter (splits into two shards on death, from stage 2), spitter (>300 chases, within 300 strafes, spits a 250-speed dart every 2.8s, from stage 3).
+- Per-stage scaling: HP ×1.52^(n−1), damage +22%, speed +8% (cap 2.05×), density +30%.
+
+## ⚙️ Tech stack
+
+| Layer | Choice |
+| --- | --- |
+| Rendering | **Single-file HTML5 Canvas 2D** (`index.html`), vanilla JS, no framework, no build, no external assets |
+| Space | Portrait 1000×1600 / landscape 1600×1000 world coords, scaled to fit; portrait follow camera (lerped, clamped), `dpr` capped at 2 |
+| Art | 100% procedural (hero, 5 monster types, 6 skill effects, telegraphs, particles / floaters / rings); simplified LOD when >240 enemies |
+| Input | Touch: pointer-event virtual joystick anywhere on screen; keyboard WASD / arrows / digits; identical on both ends |
+| Data | Every number is a constant table at the top of `index.html` (`SKILLS` / `RUNES` / `MAIN` / `PHASES` / `STAGE_ROSTER` / `STAGE_MUL`); no save file, no network |
+| Deploy | Static single page: Python stdlib `ThreadingHTTPServer` + TLS (`deploy/serve.py`), managed by systemd |
+| Verification | Headless Chrome + Playwright (`dev/`): score runs, real keyboard & mouse, touch events, button flow, layout sizes, live-URL mobile simulation |
+
+## 🚀 Run locally
+
+```bash
+# Option 1: just open index.html (Chrome / Edge / Safari)
+# Option 2: serve it and open from a phone on the same Wi-Fi
+python -m http.server 8000        # http://<your-ip>:8000
+```
+
+No dependencies or build step. Scripts under `dev/` are for tuning and regression only (`cd dev && npm i`, then e.g. `node run.js dps god 4 300`; details in [docs/开发说明.md](docs/开发说明.md), Chinese).
+
+## 🏗️ Architecture (modules inside the single file)
+
+```
+index.html
+├─ Data tables      STAGE_LEN / PHASES / BURSTS / STAGE_ROSTER / STAGE_MUL / needFor
+│                   EL / MAIN / SKILLS / RUNES / ETYPE
+├─ State & telemetry S / player / build{main, sk, rune, evo} / T / PROF
+├─ Combat           applyBurn / applyChill / applyShock → reactionMelt / Overload / Super
+│                   → damage (Break Ice, vulnerability, Burnheart, Gale multipliers; Shock jumps)
+│                   → killEnemy → addEnergy → explodeAt
+├─ Skill runtime    updateSkills / updateZones / updateBooms / strikeBolt / spawnMeteorWarn / meteoHit
+│                   triggerCore / stormDischarge; pools: zones / booms / bolts / sparks / novaFx / meteorWarns
+├─ Drafting         rollOffer (new toys first / guaranteed key card / evolution guaranteed)
+│                   cardView / openUpgrade / applyCard / pickCard / renderSkillBar
+├─ World & input    syncWorld / resize / virtual joystick / keyboard / spawners
+├─ Rendering        tiles / enemies / zones / rings / status / orbit / booms / bolts / sparks / nova / meteors
+├─ HUD & screens    updateHUD / showStart / showResult / showRevive / showPause
+└─ Test hook        window.__GB = { state, t, hp, kills, build, T, dbg{…}, grant(type,id,n), autopilot(v) }
+```
+
+`__GB` is a read-only snapshot plus a few injectors for automated tests (`dbg.spawn / burn / chill / shock / killAll / clear`, `grant`, `autopilot(1|2)`); normal play never touches it.
+
+## 🧪 Verification & known edges
+
+- Every number is **`[PLACEHOLDER]`**: verified via headless Chrome score runs, a real keyboard/mouse end-to-end pass, synthetic touch events and multi-size layout checks — **not yet playtested by a human**.
+- Verification scripts live in `dev/`: `run.js` (in-page autopilot scoring), `verify.js` (real keyboard & mouse), `btntest.js` (button flow), `mobile_touch.js` / `mobile_sizes.js` (portrait touch + 360×640 / 430×932 / 844×390 layouts), `live_check.js` (live URL mobile simulation), `unit.js` / `unit2.js` (reaction / evolution / nova / meteor unit tests).
+- Latest pass (v0.6): live URL at 390×844 touch simulation — 0 errors, tap start → 409-unit touch drag → first upgrade at 8.3s → autopilot to 1:10 (447 kills, 11 upgrades, 4 skills). Portrait non-god runs died at 104.6 / 202 / 297.3s (stages 1/2/3); big clears at 1:27–1:32 and 3:27–3:32; desktop 1280×800 god-mode 120s run: big clears at 1:28 / 1:31.
+- Known environment note: under headless software rendering with a busy machine, frame rate drops to 15–38fps and run survival time becomes noisy — that is the harness, not the portrait logic.
+- The big clear currently fires reliably at the 1:26 encirclement for every build (kill counts are capped by spawn supply), so build strength shows up in local clears and reaction counts instead. That is a deliberate open question, not a final design.
+
+## 📁 Layout
+
+```
+qingchang/
+├─ index.html                 the game (single file, open and play)
+├─ manifest.webmanifest       Add to Home Screen: fullscreen, portrait, name
+├─ icon-180/192/512.png       home-screen / favicon icons
+├─ docs/
+│  ├─ 开发说明.md             tuning knobs, deployment, measurements, ops (Chinese)
+│  └─ screenshots/            README screenshots + demo.gif
+├─ deploy/                    serve.py / qingchang.service / deploy.sh / icon.svg
+└─ dev/                       verification scripts (not shipped, node_modules & outputs ignored)
+```
+
+## 🧭 Design notes
+
+- **A clear is a judgement, not an ult.** The flash and slow-mo only fire when kill rate *and* on-screen peak both clear the bar, so you must herd first. Trade-off: the 1:26 ring becomes the reliable stage for it, which flattens build differences into local clears (open question, see above).
+- **Lv3 changes behaviour, Lv5 turns the volume up.** Pure stat upgrades only make numbers bigger; every skill gains a new behaviour at Lv3 (thrown blades, electric fields, self-ignite, pull, double meteor) and evolutions rewrite the skill entirely.
+- **Runes are rule-benders, not "+5 attack".** Each one is also an evolution key and a reaction amplifier (Burnheart ↔ burn ↔ Inferno, Break Ice ↔ freeze ↔ Absolute Zero, Conduct ↔ shock ↔ Thunderstorm).
+- **Reactions need two elements on the same enemy.** They only trigger when the second element touches an enemy that already carries the first, pushing you to overlap elements instead of playing them in isolation.
+- **Portrait is the primary scene, not a shrunken landscape.** Portrait switches to a 1000×1600 field with a follow camera (instead of scaling 1600×1000 down to 390px wide where monsters are 10px); both orientations share the same area so spawn rates, thresholds and scaling match exactly.
+- **Shards magnetise and fly back after 1.2s.** Kills from ranged skills (meteors, thrown blades) used to drop shards out of reach and break the upgrade cadence; far shards now return on their own, which saved "first pickup ≤ 15s" and ranged builds.
+- **All numbers are `[PLACEHOLDER]`.** Tuning knobs are at the top of the file; measurements in [docs/开发说明.md](docs/开发说明.md).
+
+## 📄 License
+
+Personal learning project, published for study and reference; read, run and modify freely. All in-game numbers are `[PLACEHOLDER]` and not yet playtested by a human.

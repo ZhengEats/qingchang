@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="75%">
+      <stop offset="0%" stop-color="#123a63"/>
+      <stop offset="55%" stop-color="#081a30"/>
+      <stop offset="100%" stop-color="#04060b"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#67e9ff" stop-opacity=".55"/>
+      <stop offset="100%" stop-color="#67e9ff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="196" fill="url(#glow)"/>
+  <!-- 清屏冲击波环 -->
+  <circle cx="256" cy="256" r="176" fill="none" stroke="#3fb7ff" stroke-width="10" opacity=".95" filter="url(#soft)"/>
+  <circle cx="256" cy="256" r="150" fill="none" stroke="#9fe8ff" stroke-width="4" opacity=".55"/>
+  <circle cx="256" cy="256" r="128" fill="#06121f" fill-opacity=".72"/>
+  <!-- 环绕刃：三枚弧刃 -->
+  <g stroke="#ffd66b" stroke-width="12" stroke-linecap="round" fill="none" filter="url(#soft)">
+    <path d="M256 80 a176 176 0 0 1 124 51"/>
+    <path d="M256 432 a176 176 0 0 1 -124 -51"/>
+    <path d="M80 256 a176 176 0 0 1 51 -124" opacity=".75"/>
+  </g>
+  <!-- 追猎弩箭：中心菱形 -->
+  <g transform="rotate(45 256 256)" filter="url(#soft)">
+    <rect x="196" y="196" width="120" height="120" rx="20" fill="#eaf7ff"/>
+    <rect x="222" y="222" width="68" height="68" rx="12" fill="#10233b"/>
+  </g>
+  <circle cx="256" cy="256" r="13" fill="#67e9ff"/>
+  <!-- 四角星屑 -->
+  <g fill="#9fe8ff">
+    <path d="M404 120 l7 19 19 7 -19 7 -7 19 -7 -19 -19 -7 19 -7z"/>
+    <path d="M104 372 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" opacity=".8"/>
+  </g>
+</svg>

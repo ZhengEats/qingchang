@@ -1,0 +1,14 @@
+[Unit]
+Description=Qingchang (Clearfield) static game over HTTPS
+After=network.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/qingchang
+Environment=PORT=37823
+ExecStart=/usr/bin/python3 /home/ubuntu/qingchang/serve.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
