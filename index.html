@@ -30,7 +30,7 @@ html,body{height:100%;background:#04060b;overflow:hidden;overscroll-behavior:non
 .mk em{position:absolute;top:15px;left:50%;transform:translateX(-50%);font-style:normal;font-size:9px;letter-spacing:.5px;color:#93a9c1;white-space:nowrap;font-weight:600}
 .mk.warn{background:#ffc857}.mk.warn em{color:#d6b26a}
 .mk.danger{background:#ff6b6b}.mk.danger em{color:#d98a8a}
-#hRight{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;padding-right:40px}
+#hRight{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;padding-right:86px}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:10px;background:rgba(10,19,32,.7);border:1px solid rgba(90,135,185,.34);font-size:13px;font-weight:700;color:#dbe8f6;line-height:1;white-space:nowrap}
 .chip svg{width:15px;height:15px;flex:0 0 auto}
 .chip b{font-weight:900;color:#fff;margin-left:2px}
@@ -127,6 +127,12 @@ table.res td:first-child{color:#93a8c0;width:44%}
 #btnPause{position:fixed;right:9px;top:calc(9px + env(safe-area-inset-top,0px));width:34px;height:34px;border-radius:10px;background:rgba(10,19,32,.74);border:1px solid rgba(90,135,185,.42);color:#cfe3f7;display:flex;align-items:center;justify-content:center;pointer-events:auto;z-index:5;padding:0}
 #btnPause svg{width:16px;height:16px}
 #btnPause:active{background:rgba(40,80,125,.8)}
+#btnSpeed{position:fixed;right:49px;top:calc(9px + env(safe-area-inset-top,0px));min-width:34px;height:34px;padding:0 5px;border-radius:10px;background:rgba(10,19,32,.74);border:1px solid rgba(90,135,185,.42);color:#cfe3f7;display:flex;align-items:center;justify-content:center;pointer-events:auto;z-index:5;font-size:12px;font-weight:900;letter-spacing:.3px;line-height:1;font-variant-numeric:tabular-nums}
+#btnSpeed:active{background:rgba(40,80,125,.8)}
+#btnSpeed.hot{color:#ffd76a;border-color:rgba(255,205,90,.7);background:rgba(52,38,8,.78);box-shadow:0 0 12px rgba(255,200,80,.28)}
+.rateRow{display:flex;align-items:center;gap:8px;margin:0 0 14px;font-size:13px;color:#93a8c0;font-weight:700}
+.rbtn{padding:7px 14px;border-radius:9px;background:#16263a;border:1px solid #2e4865;color:#cfe3f7;font-size:13px;font-weight:900;font-variant-numeric:tabular-nums}
+.rbtn.on{background:linear-gradient(180deg,#ffd76a,#e0a83a);border-color:#ffe08a;color:#241a04}
 #rotHint{display:none;position:fixed;left:0;right:0;bottom:14px;text-align:center;font-size:12px;font-weight:700;color:#9fc3e4;z-index:20;pointer-events:none;letter-spacing:1px}
 @media (orientation:landscape) and (max-height:480px){
   #rotHint{display:block;background:rgba(6,12,22,.82);padding:6px 0;bottom:0}
@@ -209,14 +215,15 @@ table.res td:first-child{color:#93a8c0;width:44%}
   </div>
 </div>
 <button id="btnPause" type="button" aria-label="暂停"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4.2" height="15" rx="1.2"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2"/></svg></button>
+<button id="btnSpeed" type="button" aria-label="游戏速率">×1</button>
 <div id="rotHint">建议竖屏游玩</div>
 <div id="overlay" class="on"></div>
 <script>
 'use strict';
 /* ============================================================
-   清场 · 灰盒原型 v0.6  —— 方向 A「五分钟清场流」（2:00 一关 + 分关怪谱；手机竖屏可玩）
+   清场 · 灰盒原型 v0.7  —— 方向 A「五分钟清场流」（2:00 一关 + 分关怪谱；手机竖屏可玩；局内速率 ×1/×2/×3）
    所有数值均为 [PLACEHOLDER]，只用于验证 fun hypothesis 与验收线。
-   调试参数：?speed=N（1–8，加速整局）、?god=1（跳过受伤，仅用于演出与性能验证）
+   调试参数：?speed=N（1–8，加速整局，与局内速率相乘）、?god=1（跳过受伤，仅用于演出与性能验证）
    ============================================================ */
 const CV=document.getElementById('cv'), ctx=CV.getContext('2d');
 const OV=document.getElementById('overlay'), HUD=document.getElementById('hud');
@@ -236,6 +243,7 @@ const rand=(a,b)=>a+Math.random()*(b-a);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const Q=new URLSearchParams(location.search);
 const SPEED=clamp(parseFloat(Q.get('speed')||'1')||1,0.5,8);
+let rate=1;                                    // 局内速率 ×1/×2/×3（只压缩游戏时间，不改数值比例）；与 ?speed= 相乘
 const GOD=Q.get('god')==='1'; // 仅用于验证围杀圈之后的演出与性能，非正常难度
 
 const STAGE_LEN=120;                     // 一关 2:00（0:33 怪潮、1:26 围杀圈）；之后无限循环、逐关加难
@@ -1337,15 +1345,24 @@ window.addEventListener('keydown',e=>{
   }
   if(S.state==='revive'&&e.code==='KeyR')doRevive();
   if(e.code==='KeyP'||e.code==='Escape')togglePause();
+  if(e.code==='KeyF'&&(S.state==='play'||S.state==='paused'))applyRate(rate>=3?1:rate+1);
 });
 window.addEventListener('keyup',e=>{keys[e.code]=false;});
 
-const btnPause=document.getElementById('btnPause');
+const btnPause=document.getElementById('btnPause'), btnSpeed=document.getElementById('btnSpeed');
 function togglePause(){
   if(S.state==='play'){S.state='paused';releaseJoy();showPause();}
   else if(S.state==='paused'){S.state='play';hideOverlay();}
 }
 btnPause.addEventListener('click',e=>{e.preventDefault();if(e.stopPropagation)e.stopPropagation();togglePause();});
+function applyRate(n){
+  rate=clamp(Math.round(Number(n)||1),1,3);
+  btnSpeed.textContent='×'+rate;
+  btnSpeed.classList.toggle('hot',rate>1);
+  btnSpeed.setAttribute('aria-label','游戏速率 ×'+rate);
+  if(S.state==='paused')showPause();
+}
+btnSpeed.addEventListener('click',e=>{e.preventDefault();if(e.stopPropagation)e.stopPropagation();applyRate(rate>=3?1:rate+1);});
 
 OV.addEventListener('click',e=>{
   const b=e.target.closest ? e.target.closest('[data-act]') : null;
@@ -1354,6 +1371,7 @@ OV.addEventListener('click',e=>{
   if(act==='start'||act==='again')reset();
   else if(act==='card')pickCard(+b.dataset.i);
   else if(act==='revive')doRevive();
+  else if(act==='rate')applyRate(b.dataset.rate);
   else if(act==='resume'){S.state='play';hideOverlay();}
   else if(act==='home'){S.state='menu';showStart();}
 });
@@ -1363,7 +1381,7 @@ function hideOverlay(){OV.classList.remove('on');OV.innerHTML='';}
 function showStart(){
   S.state='menu';
   OV.innerHTML=`<div class="panel">
-    <div class="kicker">灰盒原型 v0.6 · 方向 A「五分钟清场流」</div>
+    <div class="kicker">灰盒原型 v0.7 · 方向 A「五分钟清场流」</div>
     <h1>清场<span>CLEARFIELD</span></h1>
     <p class="lead">一关 2:00，关卡与升级都无限。6 种术式、9 枚符印、6 条进化与冰火雷元素反应，堆出一套属于这局的 build，然后一次性放出去。</p>
     <div class="pills"><span class="pill">无限关卡</span><span class="pill">无限升级</span><span class="pill">6 术式 · 4 槽</span><span class="pill">9 符印</span><span class="pill">6 条进化</span><span class="pill">元素反应</span><span class="pill">2:00 一关</span></div>
@@ -1373,6 +1391,7 @@ function showStart(){
       <li><b>搭配</b><span>满级术式 + 指定符印 → 进化；冰火雷状态叠在同一批怪身上 → 融化 / 超载 / 超导</span></li>
       <li><b>升级</b><span>拾取绿色晶片，攒满后三选一（点卡片，或按 <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>）</span></li>
       <li><b>怪谱</b><span>第 1 关：角魔 / 飞虫 / 重甲；第 2 关起加入裂虫（死后分裂 2 只小裂虫）；第 3 关起加入吐刺虫（保持距离吐刺）</span></li>
+      <li><b>速率</b><span>右上角 <kbd>×1</kbd> 按钮循环切换 ×2 / ×3（或按 <kbd>F</kbd>），暂停面板里也可直接选；只压缩游戏时间、不改数值比例，每局重置为 ×1</span></li>
       <li><b>结算</b><span>没有通关，只有倒下；每关节拍 0:33 怪潮、1:26 围杀圈，每局 1 次复活（点按钮或按 <kbd>R</kbd>），右上角可暂停</span></li>
     </ul>
     <button class="big" data-act="start">开始游戏</button>
@@ -1388,6 +1407,7 @@ function showRevive(){
 }
 function showPause(){
   OV.innerHTML=`<div class="panel"><div class="kicker">已暂停</div><h2>已存活 ${fmt(S.t)} · 第 ${stageAt(S.t)} 关</h2>
+    <div class="rateRow"><span>游戏速率</span>${[1,2,3].map(n=>`<button class="rbtn${rate===n?' on':''}" type="button" data-act="rate" data-rate="${n}">×${n}</button>`).join('')}</div>
     <div class="row"><button class="big" data-act="resume">继续（P / Esc）</button></div></div>`;
   OV.classList.add('on');
 }
@@ -1445,9 +1465,10 @@ function showResult(reason){
 }
 
 function updateHUD(){
-  if(S.state==='menu'){HUD.classList.add('hide');btnPause.style.display='none';return;}
+  if(S.state==='menu'){HUD.classList.add('hide');btnPause.style.display='none';btnSpeed.style.display='none';return;}
   HUD.classList.remove('hide');
   btnPause.style.display=(S.state==='play')?'flex':'none';
+  btnSpeed.style.display=(S.state==='play')?'flex':'none';
   const stage=stageAt(S.t), lt=S.t-(stage-1)*STAGE_LEN;
   hStage.textContent='第 '+stage+' 关';
   hTime.textContent=fmt(S.t);
@@ -1485,6 +1506,7 @@ function reset(){
   spawnAcc={grunt:0,fast:0,tank:0,splitter:0,spitter:0};burstDone={};warnDone={};
   cdT=0;eid=0;lastBig=-9;lastSmall=-9;lastLoose=-9;
   bannerTxt='';bannerUntil=0;offer=[];releaseJoy();
+  applyRate(1);                                  // 每局重置为 ×1，避免新一局开局就高速
   cam.x=player.x;cam.y=player.y;if(view.follow)clampCam();
   Object.assign(T,{firstKill:null,firstPickup:null,move3s:0,firstOfferShownAt:null,firstOfferDwell:null,upgradeTimes:[],bigClears:[],smallClears:[],looseClears:[],peakEnemies:0,deathT:null,endReason:null,reactions:{melt:0,overload:0,super:0},evoTimes:[],coreNova:0,coreMeteor:0,k3max:0,k2max:0});
   renderSkillBar();
@@ -2022,7 +2044,7 @@ function frame(now){
     else if(S.state==='revive')doRevive();
   }
   if(S.autopilot&&S.state==='play')autoInner();
-  if(S.state==='play'){let d=dt*SPEED;if(S.slowT>0)d*=0.3;advance(d);}
+  if(S.state==='play'){let d=dt*SPEED*rate;if(S.slowT>0)d*=0.3;advance(d);}
   if(view.follow){const k=1-Math.exp(-7*dt);cam.x+=(player.x-cam.x)*k;cam.y+=(player.y-cam.y)*k;clampCam();}
   const p1=performance.now();
   render();
@@ -2091,6 +2113,8 @@ window.__GB={
   get xp(){return S.xp;},
   get crystals(){return crystals.length;},
   get prof(){return PROF;},
+  get rate(){return rate;},
+  setRate(n){applyRate(n);return rate;},
   auto(){autoInner();return {x:keys.KeyD?1:keys.KeyA?-1:0,y:keys.KeyS?1:keys.KeyW?-1:0};},
   autopilot(v){S.autopilot=Number(v)||0;},
   dbg:{

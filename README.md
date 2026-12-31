@@ -4,7 +4,7 @@ __A portrait-first mobile roguelite survivor-like: 2-minute stages, infinite sta
 
 **English** · [简体中文](README_ZH.md)
 
-Play now: **<https://wenpingan.online:37821/qingchang/>** (HTTPS, opens straight in a mobile browser; add to Home Screen for a fullscreen app)
+Play now: **<https://wenpingan.online:37823/>** (HTTPS, opens straight in a mobile browser; add to Home Screen for a fullscreen app). Mirror: <https://wenpingan.online:37821/qingchang/>
 
 ![Gameplay demo](docs/screenshots/demo.gif)
 
@@ -22,18 +22,19 @@ Play now: **<https://wenpingan.online:37821/qingchang/>** (HTTPS, opens straight
 - __⏱️ 2:00 stages, endless stages, endless levels__ — each stage scales HP ×1.52^(n−1), damage +22%, speed +8% (cap 2.05×), density +30%; the XP curve `ceil(14 × 1.17^lv)` never caps.
 - __👹 The roster changes per stage__ — stage 1: grunt / fast / tank; from stage 2: **splitter** (splits into two shards on death); from stage 3: **spitter** (keeps distance, strafes, spits darts); the table caps at stage 4 and scales by numbers afterwards.
 - __📱 Portrait first, landscape still works__ — portrait uses a 1000×1600 field with a follow camera, landscape keeps the 1600×1000 full-map view (same area, so spawn rates / thresholds / scaling are identical). Hold anywhere on screen to drag a virtual joystick; HUD, card pick and result screens all reflow for portrait.
+- __⏩ In-run speed ×1 / ×2 / ×3__ — the top-right speed button cycles ×1 → ×2 → ×3 (or press `F`), and the pause panel lets you pick any tier directly. It only compresses game time (spawns, cooldowns and stage pacing all scale together) without touching any ratio, and resets to ×1 on every new run.
 - __🧱 One file, zero dependencies, zero build__ — the whole game is `index.html` (~105 KB), Canvas 2D + vanilla JS, no runtime assets; ships a manifest and home-screen icons so it can be added to the Home Screen.
 
 ## 🕹️ How to play
 
 | Platform | Controls |
 |---|---|
-| Mobile portrait | **Hold anywhere and drag** = virtual joystick; tap a card to pick; `❚❚` = pause; tap "Revive" after going down |
-| Desktop | `WASD` / arrows to move; `1 / 2 / 3` or click to pick a card; `R` revive; `P` / `Esc` pause; `Space` play again |
+| Mobile portrait | **Hold anywhere and drag** = virtual joystick; tap a card to pick; top-right `×1` cycles speed (×2 / ×3); `❚❚` = pause; tap "Revive" after going down |
+| Desktop | `WASD` / arrows to move; `1 / 2 / 3` or click to pick a card; `F` cycles speed (×1 → ×2 → ×3); `R` revive; `P` / `Esc` pause; `Space` play again |
 
 A run: 4 grunts at the start → collect green shards to level up → pick one of three (new skill / skill upgrade / crossbow / rune / evolution) → every 2 upgrades unlock one more skill slot (max 4) → 0:33 horde, 1:26 encirclement → one revive per run (60% HP, shoves nearby enemies, 2.6s invulnerability) → game over at 0 HP.
 
-Debug parameters (append to URL): `?speed=1..8` fast-forward, `?god=1` ignore damage (for watching VFX / profiling only, not a real difficulty mode).
+Debug parameters (append to URL): `?speed=1..8` fast-forward (multiplies with the in-run speed), `?god=1` ignore damage (for watching VFX / profiling only, not a real difficulty mode).
 
 ## 🖼️ Screenshots
 
@@ -169,8 +170,9 @@ index.html
 ## 🧪 Verification & known edges
 
 - Every number is **`[PLACEHOLDER]`**: verified via headless Chrome score runs, a real keyboard/mouse end-to-end pass, synthetic touch events and multi-size layout checks — **not yet playtested by a human**.
-- Verification scripts live in `dev/`: `run.js` (in-page autopilot scoring), `verify.js` (real keyboard & mouse), `btntest.js` (button flow), `mobile_touch.js` / `mobile_sizes.js` (portrait touch + 360×640 / 430×932 / 844×390 layouts), `live_check.js` (live URL mobile simulation), `unit.js` / `unit2.js` (reaction / evolution / nova / meteor unit tests).
-- Latest pass (v0.6): live URL at 390×844 touch simulation — 0 errors, tap start → 409-unit touch drag → first upgrade at 8.3s → autopilot to 1:10 (447 kills, 11 upgrades, 4 skills). Portrait non-god runs died at 104.6 / 202 / 297.3s (stages 1/2/3); big clears at 1:27–1:32 and 3:27–3:32; desktop 1280×800 god-mode 120s run: big clears at 1:28 / 1:31.
+- Verification scripts live in `dev/`: `run.js` (in-page autopilot scoring), `verify.js` (real keyboard & mouse), `speed.js` (speed button / pause panel / real-time ratio), `btntest.js` (button flow), `mobile_touch.js` / `mobile_sizes.js` (portrait touch + 360×640 / 430×932 / 844×390 layouts), `live_check.js` (live URL mobile simulation), `unit.js` / `unit2.js` (reaction / evolution / nova / meteor unit tests).
+- Latest pass (v0.7): `speed.js` with 0 errors — portrait touch taps cycle `×1 → ×2 → ×3 → ×1`, measured game-time / real-time ratio 1.00 / 2.01 / 3.01 / 1.00, all three tiers selectable in the pause panel (time frozen while paused), "play again" resets speed to ×1, no button overlap on portrait or 1280-wide desktop; a portrait ×3 god-mode run reached 186s with peak 440 enemies, big clear at 1:28.6 and 3 evolutions.
+- v0.6 baseline: live URL at 390×844 touch simulation — 0 errors, tap start → 409-unit touch drag → first upgrade at 8.3s → autopilot to 1:10 (447 kills, 11 upgrades, 4 skills). Portrait non-god runs died at 104.6 / 202 / 297.3s (stages 1/2/3); big clears at 1:27–1:32 and 3:27–3:32; desktop 1280×800 god-mode 120s run: big clears at 1:28 / 1:31.
 - Known environment note: under headless software rendering with a busy machine, frame rate drops to 15–38fps and run survival time becomes noisy — that is the harness, not the portrait logic.
 - The big clear currently fires reliably at the 1:26 encirclement for every build (kill counts are capped by spawn supply), so build strength shows up in local clears and reaction counts instead. That is a deliberate open question, not a final design.
 
