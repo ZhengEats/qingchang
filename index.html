@@ -123,6 +123,19 @@ table.res td:first-child{color:#93a8c0;width:44%}
 .sk.evo .lv{color:#ffe08a}
 #hEnergy{display:none;color:#cfdcff;border-color:rgba(160,170,255,.5);background:rgba(26,22,54,.6)}
 #hEnergy.on{display:inline-flex}
+/* 守关小 boss 血条（顶部居中） */
+#bossBar{display:none;position:fixed;left:50%;transform:translateX(-50%);top:calc(72px + env(safe-area-inset-top,0px));width:min(60vw,440px);z-index:4;pointer-events:none}
+#bossBar.on{display:block}
+#bossBar .bhead{display:flex;align-items:baseline;gap:8px;margin-bottom:4px;text-shadow:0 1px 6px rgba(0,0,0,.85)}
+#bossBar .nm{font-size:15px;font-weight:900;letter-spacing:2px;color:#ffd0d8}
+#bossBar .sub{font-size:10px;font-weight:800;letter-spacing:1px;color:#c98d98}
+#bossBar .pct{margin-left:auto;font-size:12px;font-weight:900;color:#ffe3e8;font-variant-numeric:tabular-nums}
+#bossBar .btrack{position:relative;height:12px;border-radius:7px;background:rgba(14,6,10,.82);border:1px solid rgba(255,120,140,.55);overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+#bossBar .bfill{position:absolute;left:0;top:0;bottom:0;width:100%;border-radius:6px;background:linear-gradient(90deg,#ff3d6a,#ff8fa3 60%,#ffd0d8);transition:width .1s linear}
+#bossBar.enr .btrack{border-color:rgba(255,80,90,.9)}
+#bossBar.enr .bfill{background:linear-gradient(90deg,#ff1f2f,#ff6b3d 55%,#ffd06a);animation:bpulse .45s infinite alternate}
+@keyframes bpulse{to{filter:brightness(1.35)}}
+#hPhase.boss{background:rgba(70,14,26,.82);border-color:rgba(255,120,140,.65);color:#ffd6dd}
 
 #btnPause{position:fixed;right:9px;top:calc(9px + env(safe-area-inset-top,0px));width:34px;height:34px;border-radius:10px;background:rgba(10,19,32,.74);border:1px solid rgba(90,135,185,.42);color:#cfe3f7;display:flex;align-items:center;justify-content:center;pointer-events:auto;z-index:5;padding:0}
 #btnPause svg{width:16px;height:16px}
@@ -144,6 +157,7 @@ table.res td:first-child{color:#93a8c0;width:44%}
   .trow{gap:8px}
   #hTime{font-size:25px;min-width:66px}
   #hRight{margin-left:0;justify-content:flex-start;gap:6px;padding-right:0}
+  #bossBar{top:calc(112px + env(safe-area-inset-top,0px));width:min(86vw,440px)}
   .chip{padding:5px 9px;font-size:12px;gap:5px}
   .chip svg{width:13px;height:13px}
   #banner{top:18%;font-size:27px;letter-spacing:4px}
@@ -203,6 +217,7 @@ table.res td:first-child{color:#93a8c0;width:44%}
   </div>
   <div id="hSkills"></div>
   <div id="banner"></div>
+  <div id="bossBar"><div class="bhead"><b class="nm">二总</b><span class="sub">第 2 关 · 守关</span><span class="pct" id="bossPct">100%</span></div><div class="btrack"><div class="bfill" id="bossFill"></div></div></div>
   <div id="hudBottom">
     <div class="stat" id="hpStat">
       <span class="lb">HP</span>
@@ -221,7 +236,7 @@ table.res td:first-child{color:#93a8c0;width:44%}
 <script>
 'use strict';
 /* ============================================================
-   清场 · 灰盒原型 v0.7  —— 方向 A「五分钟清场流」（2:00 一关 + 分关怪谱；手机竖屏可玩；局内速率 ×1/×2/×3）
+   清场 · 灰盒原型 v0.8  —— 方向 A「五分钟清场流」（2:00 一关 + 分关怪谱；手机竖屏可玩；局内速率 ×1/×2/×3；第 2 关末守关小 boss「二总」）
    所有数值均为 [PLACEHOLDER]，只用于验证 fun hypothesis 与验收线。
    调试参数：?speed=N（1–8，加速整局，与局内速率相乘）、?god=1（跳过受伤，仅用于演出与性能验证）
    ============================================================ */
@@ -235,6 +250,7 @@ const xpFill=document.getElementById('xpFill'), xpTxt=document.getElementById('x
 const stageFill=document.getElementById('stageFill');
 const hEnergy=document.getElementById('hEnergy'), hEnergyN=document.getElementById('hEnergyN');
 const bannerEl=document.getElementById('banner');
+const bossBar=document.getElementById('bossBar'), bossFill=document.getElementById('bossFill'), bossPct=document.getElementById('bossPct');
 
 const PORT0=window.innerHeight>=window.innerWidth;
 let W=PORT0?1000:1600,H=PORT0?1600:1000;      // 竖屏：1000×1600 竖向场地（面积不变，刷怪/数值口径不变）；横屏：1600×1000
@@ -356,6 +372,7 @@ const WARNS=[
   {t:31, txt:'怪潮来袭',        dur:2.0, col:'#ff6b6b'},
   {t:69, txt:'围杀圈将至 · 1:26',dur:2.4, col:'#ffcf5a'},
   {t:84, txt:'围杀圈 · 撑住',   dur:2.6, col:'#ff6b6b'},
+  {t:100,stage:2, txt:'二总将至 · 1:45', dur:2.6, col:'#ffb86b'},
 ];
 const ETYPE={
   grunt:{r:9, hp:10, sp:[84,96],   dmg:8,  col:'#e2554f'},
@@ -364,7 +381,23 @@ const ETYPE={
   splitter:{r:12,hp:24, sp:[70,80], dmg:10, col:'#57c86a'},   // 第 2 关起：死亡分裂 2 只小裂虫
   shard:   {r:6, hp:4,  sp:[132,152],dmg:6, col:'#a9ec7e'},   // 裂虫碎片（由裂虫死亡产生）
   spitter: {r:11,hp:28, sp:[58,68], dmg:10, col:'#54c8e8'},   // 第 3 关起：保持距离吐刺
+  boss:    {r:50,hp:10, sp:[66,66], dmg:24, col:'#ff7a8a'},   // 第 2 关末守关小 boss「二总」：血量/速度由 BOSS 配置接管，不走 STAGE_MUL
 };
+
+/* ---------- 第 2 关守关小 boss：二总（来源：二总.jpg 抠图，内嵌 WebP 424×520） ---------- */
+const BOSS={
+  stage:2, at:105, gate:240, name:'二总',
+  hp:3600,                    // [PLACEHOLDER] 目标：成型 build 20–35s 游戏时间内击杀；实测 all/四进化 16.7s、orbit/三进化 14.4s @2600 → 抬到 3600 约 20–23s
+  r:50, spd:66, dmg:24,       // 追击速度 / 接触伤害
+  chargeCd:3.2, chargeCdEnr:2.2, chargeTele:0.85, chargeSpd:470, chargeDur:0.55, chargeDmg:30,  // 冲撞：先锁定方向预警 0.85s，再直线冲
+  volleyCd:5.6, volleyCdEnr:4.2, volleyTele:0.7, volleyN:14, volleyNEnr:20, volleySpd:235, volleyDmg:16, volleyLife:3.6, // 环形弹幕
+  enrAt:0.5,                  // 半血「破防」：提速、缩冷却、弹幕变密
+  weight:0.12, chillMul:0.5, freezeMul:0.35,  // 抗性：击退/牵引 ×0.12，减速效果减半，冻结时长 ×0.35
+  heal:0.30, crystals:20,     // 击杀奖励：回复 30% 最大生命 + 20 枚晶片
+  drawH:3.3,                  // 立绘高度 = r × 3.3 = 165 世界单位
+};
+const BOSS_IMG=new Image();
+BOSS_IMG.src='';
 
 /* ---------- 状态 ---------- */
 const S={state:'menu',t:0,stage:1,shake:0,kills:0,xp:0,usedUpgrades:0,streak:0,streakT:0,maxStreak:0,reviveUsed:false,flash:0,slowT:0};
@@ -382,7 +415,7 @@ const joy={active:false,id:null,sx:0,sy:0,x:0,y:0};
 
 const T={firstKill:null,firstPickup:null,move3s:0,firstOfferShownAt:null,firstOfferDwell:null,
   upgradeTimes:[],bigClears:[],smallClears:[],looseClears:[],peakEnemies:0,moveAt3s:0,
-  deathT:null,endReason:null,reactions:{melt:0,overload:0,super:0},evoTimes:[],coreNova:0,coreMeteor:0,k3max:0,k2max:0};
+  deathT:null,endReason:null,reactions:{melt:0,overload:0,super:0},evoTimes:[],coreNova:0,coreMeteor:0,k3max:0,k2max:0,bossSpawnT:null,bossKillT:null,bossEnrT:null,bossFightT:null};
 
 /* ---------- 数值汇总 ---------- */
 function computeStats(){
@@ -465,7 +498,92 @@ const BURSTS=[
   {t:22,  fn(){spawnWedge(12);}},
   {t:33,  fn(){spawnRing(66,stageAt(S.t)<=1?['grunt']:null);}},
   {t:86,  fn(){spawnRing(400);}},
+  {t:BOSS.at, stage:BOSS.stage, fn(){spawnBoss();}},
 ];
+
+/* ---------- 守关小 boss「二总」：登场 / 行为 / 奖励 ---------- */
+function bossAlive(){for(const e of enemies)if(e.boss&&!e.dead)return true;return false;}
+function bossOf(){for(const e of enemies)if(e.boss&&!e.dead)return e;return null;}
+function spawnBoss(){
+  // 登台清场：残余杂兵不战而退（不计击杀、不掉晶片），弹幕清空，舞台只属于二总
+  for(const e of enemies){if(!e.dead&&!e.boss){e.dead=true;if(parts.length<360)addParticles(e.x,e.y,'#8a6a78',2);}}
+  ebullets.length=0;
+  const a=-Math.PI/2+rand(-0.7,0.7);
+  const bx=clamp(player.x+Math.cos(a)*430,BOSS.r+12,W-BOSS.r-12),by=clamp(player.y+Math.sin(a)*430,BOSS.r+12,H-BOSS.r-12);
+  addEnemy('boss',bx,by);
+  const e=enemies[enemies.length-1];
+  e.boss=true;e.maxHp=BOSS.hp;e.hp=BOSS.hp;e.sp=BOSS.spd;e.dmg=BOSS.dmg;
+  e.ai={state:'idle',t:0,chT:BOSS.chargeCd*0.55,voChT:BOSS.volleyCd*0.45,dirx:0,diry:1,enraged:false,age:0,tr:0};
+  e.dir=Math.PI/2;
+  T.bossSpawnT=+S.t.toFixed(1);
+  if(rings.length<48)rings.push({x:bx,y:by,r:230,life:0.45,max:0.45,col:'#ff8fa3'});
+  S.shake=Math.max(S.shake,10);S.flash=Math.max(S.flash,0.16);
+  bannerTxt='二总 · 登台';bannerCol='#ff8fa3';bannerUntil=S.t+2.2;
+}
+function bossVolley(e,enr){
+  const n=enr?BOSS.volleyNEnr:BOSS.volleyN,off=rand(0,TAU),r0=e.r*0.62;
+  for(let i=0;i<n;i++){
+    if(ebullets.length>=170)break;
+    const an=off+i*TAU/n;
+    ebullets.push({x:e.x+Math.cos(an)*r0,y:e.y+Math.sin(an)*r0,vx:Math.cos(an)*BOSS.volleySpd,vy:Math.sin(an)*BOSS.volleySpd,r:7,life:BOSS.volleyLife,dmg:BOSS.volleyDmg,kind:'boss'});
+  }
+  if(rings.length<48)rings.push({x:e.x,y:e.y,r:e.r+14,life:0.3,max:0.3,col:'#ff8fa3'});
+  S.shake=Math.max(S.shake,4);
+}
+function updateBoss(e,dt,dx,dy,d){
+  const a=e.ai,B=BOSS;if(!a)return;
+  a.age+=dt;a.fight=(a.fight||0)+dt;          // 真实战斗时长（时钟被卡在 4:00 时 S.t 不再增长，所以单独累计）
+  if(e.atk>0)e.atk-=dt;
+  if(a.age<0.55)return;                       // 登场硬直，给玩家反应
+  if(!a.enraged&&e.hp<=e.maxHp*B.enrAt){
+    a.enraged=true;a.chT=Math.min(a.chT,0.8);a.voChT=Math.min(a.voChT,0.8);
+    T.bossEnrT=+S.t.toFixed(1);
+    bannerTxt='二总 · 破防了！';bannerCol='#ff6b8a';bannerUntil=S.t+1.8;
+    if(rings.length<48)rings.push({x:e.x,y:e.y,r:170,life:0.35,max:0.35,col:'#ff6b8a'});
+    S.shake=Math.max(S.shake,8);
+  }
+  const enr=a.enraged,sp=e.sp*(1-0.125*(e.chill||0));   // 减速抗性：只有一半效果
+  e.dir=Math.atan2(dy,dx);
+  if(a.state==='idle'){
+    a.chT-=dt;a.voChT-=dt;
+    if(d>e.r*0.8+player.r-4){e.x=clamp(e.x+dx/d*sp*dt,e.r,W-e.r);e.y=clamp(e.y+dy/d*sp*dt,e.r,H-e.r);}
+    if(a.chT<=0){a.state='tch';a.t=B.chargeTele;a.dirx=dx/d;a.diry=dy/d;
+      if(rings.length<48)rings.push({x:e.x,y:e.y,r:70,life:B.chargeTele,max:B.chargeTele,col:'#ff6b8a'});}
+    else if(a.voChT<=0){a.state='tvo';a.t=B.volleyTele;}
+  }else if(a.state==='tch'){
+    a.t-=dt;                                   // 锁定方向蓄力（方向在开始时就锁定 → 可走位躲）
+    if(a.t<=0){a.state='chg';a.t=B.chargeDur;S.shake=Math.max(S.shake,5);}
+  }else if(a.state==='chg'){
+    a.t-=dt;a.tr-=dt;
+    if(a.tr<=0&&parts.length<360){a.tr=0.035;parts.push({x:e.x,y:e.y,vx:rand(-26,26),vy:rand(-26,26),life:0.24,max:0.24,col:'#ff8fa3'});}
+    e.x=clamp(e.x+a.dirx*B.chargeSpd*dt,e.r,W-e.r);
+    e.y=clamp(e.y+a.diry*B.chargeSpd*dt,e.r,H-e.r);
+    const hitWall=(e.x<=e.r+0.5||e.x>=W-e.r-0.5||e.y<=e.r+0.5||e.y>=H-e.r-0.5);
+    if(hitWall||a.t<=0){a.state='rec';a.t=enr?0.45:0.7;a.chT=enr?B.chargeCdEnr:B.chargeCd;if(hitWall)S.shake=Math.max(S.shake,9);}
+  }else if(a.state==='rec'){
+    a.t-=dt;if(a.t<=0)a.state='idle';
+  }else if(a.state==='tvo'){
+    a.t-=dt;
+    if(a.t<=0){bossVolley(e,enr);a.state='idle';a.voChT=enr?B.volleyCdEnr:B.volleyCd;}
+  }
+  const rr=e.r*0.8+player.r;
+  if(d<rr&&e.atk<=0){e.atk=0.9;hurtPlayer(a.state==='chg'?B.chargeDmg:e.dmg);}
+}
+function bossOnDeath(e){
+  const B=BOSS;
+  T.bossKillT=+S.t.toFixed(1);
+  T.bossFightT=+(((e.ai&&e.ai.fight)||0)).toFixed(1);
+  ebullets.length=0;
+  for(let i=0;i<24;i++){const a=i/24*TAU;addParticles(e.x+Math.cos(a)*30,e.y+Math.sin(a)*30,i%2?'#ffb0c0':'#ffe08a',1);}
+  player.hp=Math.min(st.maxHp,player.hp+Math.round(st.maxHp*B.heal));
+  for(let i=0;i<B.crystals;i++){const a=i/B.crystals*TAU,rr=rand(34,104);crystals.push({x:clamp(e.x+Math.cos(a)*rr,20,W-20),y:clamp(e.y+Math.sin(a)*rr,20,H-20),t:0});}
+  if(rings.length<48)rings.push({x:e.x,y:e.y,r:300,life:0.5,max:0.5,col:'#ffb0c0'});
+  reactFloat(e.x,e.y-120,'二总 害羞退场','#ffb0c0');
+  S.flash=Math.max(S.flash,0.36);S.slowT=0.28;S.shake=Math.max(S.shake,12);
+  if(build.rune.core)addEnergy(25);
+  S.bossCleared=true;
+  S.t=Math.max(S.t,B.gate);                    // 击杀即收关：直接进入下一关
+}
 
 /* ---------- 状态 / 元素反应 / 伤害结算 ---------- */
 function applyBurn(e,n){
@@ -497,6 +615,7 @@ function applyChill(e,n){
   if(e.chill>=2){
     if(e.burn>0){reactionMelt(e);return;}
     e.freezeT=isEvolved('frost')?1.4:(skLv('frost')>=3?1.2:0.8);
+    if(e.boss)e.freezeT*=BOSS.freezeMul;        // boss 冻结抗性
     e.chillT=e.freezeT+0.2;
   }
 }
@@ -511,7 +630,7 @@ function applyShock(e,dur){
 function reactionMelt(e){                     // 融化：火 + 冰（冻结）
   e.chill=0;e.chillT=0;e.freezeT=0;e.burn=0;e.burnT=0;
   T.reactions.melt++;
-  reactFloat(e.x,e.y-30,'融化!','#ffbe7a');
+  reactFloat(e.x,e.y-(e.boss?120:30),'融化!','#ffbe7a');
   if(rings.length<40)rings.push({x:e.x,y:e.y,r:95,life:0.3,max:0.3,col:'#ffb066'});
   S.shake=Math.max(S.shake,4);
   damage(e,st.atk*2.4,{col:'#ffcf9a'});
@@ -524,7 +643,7 @@ function reactionMelt(e){                     // 融化：火 + 冰（冻结）
 function reactionOverload(e){                 // 超载：火 + 雷
   e.burn=0;e.burnT=0;e.shockT=0;
   T.reactions.overload++;
-  reactFloat(e.x,e.y-30,'超载!','#ffb347');
+  reactFloat(e.x,e.y-(e.boss?120:30),'超载!','#ffb347');
   if(rings.length<40)rings.push({x:e.x,y:e.y,r:110,life:0.3,max:0.3,col:'#ffb347'});
   S.shake=Math.max(S.shake,5);
   for(const t of enemies){
@@ -532,14 +651,14 @@ function reactionOverload(e){                 // 超载：火 + 雷
     const dx=t.x-e.x,dy=t.y-e.y;
     if(dx*dx+dy*dy<=110*110){
       damage(t,st.atk*1.6,{col:'#ffc078',shockDepth:1});
-      if(!t.dead){const d=Math.hypot(dx,dy)||1;t.x=clamp(t.x+dx/d*26,t.r,W-t.r);t.y=clamp(t.y+dy/d*26,t.r,H-t.r);}
+      if(!t.dead){const d=Math.hypot(dx,dy)||1,kb=t.boss?BOSS.weight:1;t.x=clamp(t.x+dx/d*26*kb,t.r,W-t.r);t.y=clamp(t.y+dy/d*26*kb,t.r,H-t.r);}
     }
   }
 }
 function reactionSuper(e){                    // 超导：冰 + 雷
   e.chill=0;e.chillT=0;e.freezeT=0;e.shockT=0;
   T.reactions.super++;
-  reactFloat(e.x,e.y-30,'超导!','#a8d8ff');
+  reactFloat(e.x,e.y-(e.boss?120:30),'超导!','#a8d8ff');
   if(rings.length<40)rings.push({x:e.x,y:e.y,r:100,life:0.28,max:0.28,col:'#9fd8ff'});
   S.shake=Math.max(S.shake,4);
   for(const t of enemies){
@@ -561,7 +680,7 @@ function damage(e,amount,o){
   if(e.burn>0&&build.rune.burnheart)d*=1+0.05*e.burn;
   if(build.rune.gale&&player.moving)d*=1+(0.15+0.08*(build.rune.gale-1));
   e.hp-=d;e.fl=0.08;
-  if(!o.quiet)addFloat(e.x+rand(-4,4),e.y-e.r-4,Math.max(1,Math.round(d)),o.col||'#ffe08a');
+  if(!o.quiet)addFloat(e.x+rand(-4,4),e.boss?e.y-e.r*1.95-rand(0,16):e.y-e.r-4,Math.max(1,Math.round(d)),o.col||'#ffe08a');
   if(e.shockT>0&&!(o.shockDepth>0)){          // 感电：受击时向 2 个邻居跳 50%
     let n=0;
     for(const t of enemies){
@@ -580,6 +699,7 @@ function damage(e,amount,o){
 function killEnemy(e,o){
   if(e.dead)return;
   e.dead=true;S.kills++;
+  if(e.boss)bossOnDeath(e);
   S.streak++;S.streakT=2.0;if(S.streak>S.maxStreak)S.maxStreak=S.streak;
   if(T.firstKill===null)T.firstKill=+S.t.toFixed(2);
   crystals.push({x:e.x+rand(-5,5),y:e.y+rand(-5,5),t:0});
@@ -635,7 +755,8 @@ function doRevive(){
   player.hp=Math.max(60,Math.round(st.maxHp*0.6));player.inv=2.6;
   for(const e of enemies){
     const dx=e.x-player.x,dy=e.y-player.y,d=Math.hypot(dx,dy)||1;
-    if(d<300){e.x=clamp(player.x+dx/d*320,e.r,W-e.r);e.y=clamp(player.y+dy/d*320,e.r,H-e.r);}
+    if(e.boss){if(d<180){e.x=clamp(player.x+dx/d*190,e.r,W-e.r);e.y=clamp(player.y+dy/d*190,e.r,H-e.r);}}
+    else if(d<300){e.x=clamp(player.x+dx/d*320,e.r,W-e.r);e.y=clamp(player.y+dy/d*320,e.r,H-e.r);}
   }
   S.shake=12;rings.push({x:player.x,y:player.y,r:320,life:0.4,max:0.4});
 }
@@ -936,7 +1057,7 @@ function updateSkills(dt){
         if(dx*dx+dy*dy<=rr*rr){
           e.orbitCd=S.t+0.45;
           damage(e,st.atk*0.9*mul,{col:'#c8f4ff'});
-          if(!e.dead){const d=Math.hypot(e.x-player.x,e.y-player.y)||1;e.x=clamp(e.x+(e.x-player.x)/d*8,e.r,W-e.r);e.y=clamp(e.y+(e.y-player.y)/d*8,e.r,H-e.r);}
+          if(!e.dead){const d=Math.hypot(e.x-player.x,e.y-player.y)||1,kb=e.boss?BOSS.weight:1;e.x=clamp(e.x+(e.x-player.x)/d*8*kb,e.r,W-e.r);e.y=clamp(e.y+(e.y-player.y)/d*8*kb,e.r,H-e.r);}
         }
       }
     }
@@ -1066,8 +1187,8 @@ function updateBooms(dt){
         damage(e,st.atk*b.dmgMul*((!b.out&&b.evoCrit)?2:1),{col:'#ffe27a'});
         if(e.dead&&skLv('boom')>=5)sk.boom=Math.max(0,(sk.boom||0)-0.2);
         else if(!e.dead&&b.pull&&!b.out){
-          const d=Math.hypot(player.x-e.x,player.y-e.y)||1;
-          e.x=clamp(e.x+(player.x-e.x)/d*16,e.r,W-e.r);e.y=clamp(e.y+(player.y-e.y)/d*16,e.r,H-e.r);
+          const d=Math.hypot(player.x-e.x,player.y-e.y)||1,kb=e.boss?BOSS.weight:1;
+          e.x=clamp(e.x+(player.x-e.x)/d*16*kb,e.r,W-e.r);e.y=clamp(e.y+(player.y-e.y)/d*16*kb,e.r,H-e.r);
         }
       }
     }
@@ -1109,8 +1230,9 @@ function updateZones(dt){
 /* ---------- 每步更新 ---------- */
 function update(dt){
   S.t+=dt;
+  if(S.t>=BOSS.gate-0.02&&bossAlive())S.t=BOSS.gate-0.02;   // 二总未退场：时钟停在 4:00 前，击杀才进下一关
   const stage=stageAt(S.t), lt=S.t-(stage-1)*STAGE_LEN;
-  if(stage!==S.stage){S.stage=stage;bannerTxt='第 '+stage+' 关';bannerCol='#9fe6ff';bannerUntil=S.t+2.6;S.shake=12;}
+  if(stage!==S.stage){const viaBoss=S.bossCleared;S.bossCleared=false;S.stage=stage;bannerTxt='第 '+stage+' 关'+(viaBoss?' · 二总退场':'');bannerCol=viaBoss?'#ffb0c0':'#9fe6ff';bannerUntil=S.t+2.6;S.shake=12;}
   if(S.shake>0)S.shake=Math.max(0,S.shake-40*dt);
   if(player.inv>0)player.inv-=dt;
   if(player.hurtT>0)player.hurtT=Math.max(0,player.hurtT-dt);
@@ -1136,11 +1258,13 @@ function update(dt){
   /* 警告（按每关节拍循环） */
   const wk=stage+'_';
   for(const w of WARNS){
+    if(w.stage&&w.stage!==stage)continue;
     const key=wk+w.t;
     if(!warnDone[key]&&lt>=w.t){warnDone[key]=1;bannerTxt=w.txt;bannerCol=w.col;bannerUntil=S.t+w.dur;S.shake=Math.max(S.shake,6);}
   }
   /* 爆发（按每关节拍循环） */
   for(let i=0;i<BURSTS.length;i++){
+    if(BURSTS[i].stage&&BURSTS[i].stage!==stage)continue;
     const key=wk+i;
     if(!burstDone[key]&&lt>=BURSTS[i].t){burstDone[key]=1;BURSTS[i].fn();}
   }
@@ -1180,7 +1304,9 @@ function update(dt){
     if(!(e.freezeT>0)){
       const dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy)||1;
       const spd=e.sp*(1-0.25*(e.chill||0));
-      if(e.type==='spitter'){
+      if(e.type==='boss'){
+        updateBoss(e,dt,dx,dy,d);
+      }else if(e.type==='spitter'){
         // 吐刺虫：>300 追近，进入 300 后绕圈横移并远程吐刺
         if(d>300){e.x+=dx/d*spd*dt;e.y+=dy/d*spd*dt;}
         else{const sg=(e.id%2)?1:-1;e.x+=-dy/d*spd*0.6*dt*sg;e.y+=dx/d*spd*0.6*dt*sg;}
@@ -1193,9 +1319,11 @@ function update(dt){
       }else{
         e.x+=dx/d*spd*dt;e.y+=dy/d*spd*dt;
       }
-      e.dir=Math.atan2(dy,dx);
-      if(e.atk>0)e.atk-=dt;
-      if(d<e.r+player.r&&e.atk<=0){e.atk=0.9;hurtPlayer(e.dmg);}
+      if(e.type!=='boss'){
+        e.dir=Math.atan2(dy,dx);
+        if(e.atk>0)e.atk-=dt;
+        if(d<e.r+player.r&&e.atk<=0){e.atk=0.9;hurtPlayer(e.dmg);}
+      }
     }else if(e.atk>0)e.atk-=dt*2;
     if(S.state!=='play')break;
   }
@@ -1381,7 +1509,7 @@ function hideOverlay(){OV.classList.remove('on');OV.innerHTML='';}
 function showStart(){
   S.state='menu';
   OV.innerHTML=`<div class="panel">
-    <div class="kicker">灰盒原型 v0.7 · 方向 A「五分钟清场流」</div>
+    <div class="kicker">灰盒原型 v0.8 · 方向 A「五分钟清场流」</div>
     <h1>清场<span>CLEARFIELD</span></h1>
     <p class="lead">一关 2:00，关卡与升级都无限。6 种术式、9 枚符印、6 条进化与冰火雷元素反应，堆出一套属于这局的 build，然后一次性放出去。</p>
     <div class="pills"><span class="pill">无限关卡</span><span class="pill">无限升级</span><span class="pill">6 术式 · 4 槽</span><span class="pill">9 符印</span><span class="pill">6 条进化</span><span class="pill">元素反应</span><span class="pill">2:00 一关</span></div>
@@ -1392,6 +1520,7 @@ function showStart(){
       <li><b>升级</b><span>拾取绿色晶片，攒满后三选一（点卡片，或按 <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>）</span></li>
       <li><b>怪谱</b><span>第 1 关：角魔 / 飞虫 / 重甲；第 2 关起加入裂虫（死后分裂 2 只小裂虫）；第 3 关起加入吐刺虫（保持距离吐刺）</span></li>
       <li><b>速率</b><span>右上角 <kbd>×1</kbd> 按钮循环切换 ×2 / ×3（或按 <kbd>F</kbd>），暂停面板里也可直接选；只压缩游戏时间、不改数值比例，每局重置为 ×1</span></li>
+      <li><b>小 boss</b><span>第 2 关 1:45「二总」登台（登台清场）：会冲撞、会撒环形弹幕、半血破防；时钟到 4:00 会停住，击杀才进第 3 关（回 30% 生命 + 掉 20 枚晶片）</span></li>
       <li><b>结算</b><span>没有通关，只有倒下；每关节拍 0:33 怪潮、1:26 围杀圈，每局 1 次复活（点按钮或按 <kbd>R</kbd>），右上角可暂停</span></li>
     </ul>
     <button class="big" data-act="start">开始游戏</button>
@@ -1445,6 +1574,7 @@ function showResult(reason){
   rows.push(mk('同屏敌人峰值',T.peakEnemies,null));
   rows.push(mk('击杀 / 最高连杀',S.kills+' / '+S.maxStreak,null));
   rows.push(mk('复活',S.reviveUsed?'已使用':'未使用',null));
+  rows.push(mk('守关小 boss · 二总',T.bossKillT!==null?('击杀 @ '+fmt(T.bossKillT)+(T.bossKillT>=239.5?'（卡 4:00）':'')+' · 战斗 '+T.bossFightT+'s'):(T.bossSpawnT!==null?('未击杀（剩余 '+Math.ceil((bossOf()?bossOf().hp:1)/(bossOf()?bossOf().maxHp:BOSS.hp)*100)+'%）'):'未遭遇（未到第 2 关 1:45）'),T.bossKillT!==null?true:null));
   (function(){
     const parts=[MAIN.name+' Lv'+build.main];
     for(const id of SKILL_ORDER){const l=skLv(id);if(l)parts.push((isEvolved(id)?SKILLS[id].evoName:SKILLS[id].name)+' Lv'+l+(isEvolved(id)?'★':''));}
@@ -1472,7 +1602,16 @@ function updateHUD(){
   const stage=stageAt(S.t), lt=S.t-(stage-1)*STAGE_LEN;
   hStage.textContent='第 '+stage+' 关';
   hTime.textContent=fmt(S.t);
-  hPhase.textContent=(S.state==='play'||S.state==='upgrade'||S.state==='paused')?phaseAt(Math.min(lt,STAGE_LEN-0.01)).name:'';
+  const boss=bossOf();
+  if(boss){hPhase.textContent='BOSS · '+BOSS.name;hPhase.classList.add('boss');}
+  else{hPhase.textContent=(S.state==='play'||S.state==='upgrade'||S.state==='paused')?phaseAt(Math.min(lt,STAGE_LEN-0.01)).name:'';hPhase.classList.remove('boss');}
+  if(boss){
+    bossBar.classList.add('on');
+    const bf=clamp(boss.hp/boss.maxHp,0,1);
+    bossFill.style.width=(bf*100).toFixed(1)+'%';
+    bossPct.textContent=Math.ceil(bf*100)+'%';
+    bossBar.classList.toggle('enr',!!(boss.ai&&boss.ai.enraged));
+  }else{bossBar.classList.remove('on');bossBar.classList.remove('enr');}
   stageFill.style.width=clamp(lt/STAGE_LEN*100,0,100)+'%';
   hKillsN.textContent=S.kills;
   hClearN.textContent=T.bigClears.length+T.smallClears.length;
@@ -1496,7 +1635,7 @@ function updateHUD(){
 /* ---------- 重置 ---------- */
 function reset(){
   syncWorld();
-  Object.assign(S,{state:'play',t:0,stage:1,shake:0,kills:0,xp:0,usedUpgrades:0,streak:0,streakT:0,maxStreak:0,reviveUsed:false,flash:0,slowT:0});
+  Object.assign(S,{state:'play',t:0,stage:1,shake:0,kills:0,xp:0,usedUpgrades:0,streak:0,streakT:0,maxStreak:0,reviveUsed:false,flash:0,slowT:0,bossCleared:false});
   build={main:1,sk:{},rune:{},evo:{}};taken=[];computeStats();
   Object.assign(player,{x:W/2,y:H/2,hp:st.maxHp,maxHp:st.maxHp,inv:1.0,aim:-Math.PI/2,walk:0,moving:false,hurtT:0});
   enemies=[];bullets=[];crystals=[];parts=[];floats=[];rings=[];hist=[];ebullets=[];
@@ -1508,7 +1647,7 @@ function reset(){
   bannerTxt='';bannerUntil=0;offer=[];releaseJoy();
   applyRate(1);                                  // 每局重置为 ×1，避免新一局开局就高速
   cam.x=player.x;cam.y=player.y;if(view.follow)clampCam();
-  Object.assign(T,{firstKill:null,firstPickup:null,move3s:0,firstOfferShownAt:null,firstOfferDwell:null,upgradeTimes:[],bigClears:[],smallClears:[],looseClears:[],peakEnemies:0,deathT:null,endReason:null,reactions:{melt:0,overload:0,super:0},evoTimes:[],coreNova:0,coreMeteor:0,k3max:0,k2max:0});
+  Object.assign(T,{firstKill:null,firstPickup:null,move3s:0,firstOfferShownAt:null,firstOfferDwell:null,upgradeTimes:[],bigClears:[],smallClears:[],looseClears:[],peakEnemies:0,deathT:null,endReason:null,reactions:{melt:0,overload:0,super:0},evoTimes:[],coreNova:0,coreMeteor:0,k3max:0,k2max:0,bossSpawnT:null,bossKillT:null,bossEnrT:null,bossFightT:null});
   renderSkillBar();
   hideOverlay();
 }
@@ -1721,6 +1860,52 @@ function drawSpitter(e,lod){
   ctx.beginPath();cir(e.x-r*0.36,e.y+r*0.12,r*0.2);cir(e.x+r*0.36,e.y+r*0.12,r*0.2);ctx.fill();
   ctx.fillStyle=fl?'#fff':('rgba(170,242,255,'+(0.35+0.45*pt)+')');  // 蓄力口
   ctx.beginPath();ctx.arc(e.x,e.y+r*1.18,3+2.5*(1-pt),0,TAU);ctx.fill();
+}
+
+/* 守关小 boss「二总」：内嵌抠图立绘 + 地面阴影 / 底光 / 蓄力预警 / 状态指示 */
+function drawBoss(e){
+  const B=BOSS,a=e.ai||{state:'idle',t:0,age:9,enraged:false};
+  const bh=B.drawH*e.r;
+  const bw=(BOSS_IMG.naturalWidth?BOSS_IMG.naturalWidth/BOSS_IMG.naturalHeight:0.851)*bh;
+  const grow=a.age<0.55?clamp(a.age/0.55,0,1):1;
+  const bob=Math.sin(S.t*3.2)*2.5;
+  const cx=e.x,fy=e.y+e.r*0.86;
+  const by=fy-bh+bob;
+  // 地面阴影 + 底光
+  ctx.fillStyle='rgba(0,0,0,0.42)';ctx.beginPath();ctx.ellipse(cx,fy-4,bw*0.46,bw*0.17,0,0,TAU);ctx.fill();
+  const enr=!!a.enraged;
+  const gl=ctx.createRadialGradient(cx,e.y+8,10,cx,e.y+8,e.r*2.1);
+  gl.addColorStop(0,enr?'rgba(255,90,110,0.34)':'rgba(255,130,160,0.22)');gl.addColorStop(1,'rgba(255,90,110,0)');
+  ctx.fillStyle=gl;ctx.beginPath();ctx.arc(cx,e.y+8,e.r*2.1,0,TAU);ctx.fill();
+  // 蓄力预警：冲撞走廊 / 弹幕收缩圈
+  if(a.state==='tch'){
+    const k=1-clamp(a.t/B.chargeTele,0,1),L=520,hw=58*(0.6+0.4*k);
+    const ex=cx+a.dirx*L,ey=e.y+a.diry*L,px=-a.diry,py=a.dirx;
+    ctx.fillStyle='rgba(255,80,110,'+(0.10+0.16*k).toFixed(3)+')';
+    ctx.beginPath();ctx.moveTo(cx+px*hw*0.5,e.y+py*hw*0.5);ctx.lineTo(ex+px*hw,ey+py*hw);ctx.lineTo(ex-px*hw,ey-py*hw);ctx.lineTo(cx-px*hw*0.5,e.y-py*hw*0.5);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(255,150,170,'+(0.5+0.4*k).toFixed(3)+')';ctx.lineWidth=3;ctx.setLineDash([16,12]);
+    ctx.beginPath();ctx.moveTo(cx+a.dirx*e.r,e.y+a.diry*e.r);ctx.lineTo(ex,ey);ctx.stroke();ctx.setLineDash([]);
+  }else if(a.state==='tvo'){
+    const k=1-clamp(a.t/B.volleyTele,0,1);
+    ctx.strokeStyle='rgba(255,140,170,'+(0.35+0.5*k).toFixed(3)+')';ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(cx,e.y,e.r*0.9+130*(1-k),0,TAU);ctx.stroke();
+  }
+  // 立绘（面向玩家；登场 0.55s 由小放大 + 淡入）
+  ctx.save();
+  ctx.globalAlpha=0.3+0.7*grow;
+  const sc=0.6+0.4*grow;
+  ctx.translate(cx,fy);
+  ctx.scale((player.x<cx?-1:1)*sc,sc);
+  if(BOSS_IMG.complete&&BOSS_IMG.naturalWidth>0)ctx.drawImage(BOSS_IMG,-bw/2,-bh+bob,bw,bh);
+  else{ctx.fillStyle='#b06a7a';ctx.beginPath();ctx.ellipse(0,-bh*0.45,bw*0.4,bh*0.42,0,0,TAU);ctx.fill();}
+  ctx.restore();
+  ctx.globalAlpha=1;
+  if(e.fl>0){ctx.fillStyle='rgba(255,255,255,0.24)';ctx.beginPath();ctx.ellipse(cx,e.y-8,e.r*0.95,e.r*1.15,0,0,TAU);ctx.fill();}
+  // 状态指示（简化：不遮挡立绘）
+  if(e.freezeT>0){ctx.strokeStyle='rgba(143,220,255,0.9)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,e.y,e.r*1.25,0,TAU);ctx.stroke();}
+  else if((e.chill||0)>0){ctx.strokeStyle='rgba(143,220,255,0.7)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,e.y,e.r*1.3,0,TAU);ctx.stroke();}
+  if(e.burn>0){ctx.fillStyle=e.burn>=2?'#ffd06a':'#ff9a3c';ctx.beginPath();ctx.moveTo(cx-9,by+10);ctx.quadraticCurveTo(cx,by-22-4*e.burn,cx+9,by+10);ctx.closePath();ctx.fill();}
+  if(e.vulnT>0){ctx.strokeStyle='rgba(190,225,255,0.8)';ctx.lineWidth=2;ctx.setLineDash([5,5]);ctx.beginPath();ctx.arc(cx,e.y,e.r*1.42,0,TAU);ctx.stroke();ctx.setLineDash([]);}
 }
 
 /* 主角：青甲枪手，俯视小人（披风、肩甲、头盔目镜、长枪），朝向 = 开火方向 */
@@ -1941,6 +2126,7 @@ function render(){
 
   /* 敌人 + 状态叠层 */
   for(const e of enemies){
+    if(e.type==='boss'){drawBoss(e);continue;}
     if(e.type==='grunt')drawGrunt(e,lod);
     else if(e.type==='fast')drawFast(e,lod);
     else if(e.type==='tank')drawTank(e,lod);
@@ -1958,11 +2144,12 @@ function render(){
   drawNova();
   drawSparks();
 
-  /* 敌方弹幕：青色刺球 */
+  /* 敌方弹幕：青色刺球（二总的弹幕为粉红） */
   for(const b of ebullets){
-    ctx.fillStyle='rgba(84,200,232,0.22)';ctx.beginPath();ctx.arc(b.x,b.y,b.r+5,0,TAU);ctx.fill();
-    ctx.fillStyle='#54c8e8';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,TAU);ctx.fill();
-    ctx.fillStyle='#eafcff';ctx.beginPath();ctx.arc(b.x-b.vx*0.006,b.y-b.vy*0.006,b.r*0.48,0,TAU);ctx.fill();
+    const boss=b.kind==='boss';
+    ctx.fillStyle=boss?'rgba(255,122,148,0.24)':'rgba(84,200,232,0.22)';ctx.beginPath();ctx.arc(b.x,b.y,b.r+5,0,TAU);ctx.fill();
+    ctx.fillStyle=boss?'#ff7a94':'#54c8e8';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,TAU);ctx.fill();
+    ctx.fillStyle=boss?'#fff0f3':'#eafcff';ctx.beginPath();ctx.arc(b.x-b.vx*0.006,b.y-b.vy*0.006,b.r*0.48,0,TAU);ctx.fill();
   }
 
   /* 子弹：带拖尾的光弹 / 青色刃片 */
@@ -2122,6 +2309,8 @@ window.__GB={
     burn:(i,n)=>applyBurn(enemies[i],n||1),chill:(i,n)=>applyChill(enemies[i],n||1),shock:(i,d)=>applyShock(enemies[i],d),
     hit:(i,d)=>damage(enemies[i],d||10,{}),clear:()=>{enemies.length=0;},
     killAll:()=>{for(const e of enemies)killEnemy(e,{});},addEnergy:(v)=>addEnergy(v),
+    spawnBoss:()=>spawnBoss(),
+    boss:()=>{const b=bossOf();return b?{hp:b.hp,maxHp:b.maxHp,x:Math.round(b.x),y:Math.round(b.y),state:b.ai.state,t:+b.ai.t.toFixed(2),enr:b.ai.enraged}:null;},
     st:()=>({ringT:T.reactions,energy,zones:zones.length,booms:booms.length,bolts:bolts.length,sparks:sparks.length,meteorWarns:meteorWarns.length,novaFx:novaFx.length}),
     DBG,zonesArr:()=>zones,
   },

@@ -10,7 +10,7 @@ Play now: **<https://wenpingan.online:37823/>** (HTTPS, opens straight in a mobi
 
 ---
 
-> CLEARFIELD is a single-player roguelite arena shooter in the vein of *Vampire Survivors*. There is no win screen, only death; each stage lasts 2:00 and always runs the same beat — warm-up → build-up → 0:33 horde → breather → pressure → pre-encircle → **1:26 encirclement (400 enemies spawn in a ring)** → cleanup — then the next stage starts immediately, harder. Your only two jobs: keep moving, and use every three-way pick to assemble a kit out of 6 skills, 9 runes, 6 evolutions and fire/ice/bolt elemental reactions.
+> CLEARFIELD is a single-player roguelite arena shooter in the vein of *Vampire Survivors*. There is no win screen, only death; each stage lasts 2:00 and always runs the same beat — warm-up → build-up → 0:33 horde → breather → pressure → pre-encircle → **1:26 encirclement (400 enemies spawn in a ring)** → cleanup — **stage 2 swaps cleanup for a mini-boss duel against "二总" (Boss Erzong), and the next stage only starts the moment he dies** — then the next stage starts immediately, harder. Your only two jobs: keep moving, and use every three-way pick to assemble a kit out of 6 skills, 9 runes, 6 evolutions and fire/ice/bolt elemental reactions.
 >
 > There is exactly one fun hypothesis to prove: **"within any 5-minute run, the player gets at least one screen clear that they built up themselves."** A "clear" is therefore not a VFX — it is a judged event, written to the result screen.
 
@@ -23,7 +23,8 @@ Play now: **<https://wenpingan.online:37823/>** (HTTPS, opens straight in a mobi
 - __👹 The roster changes per stage__ — stage 1: grunt / fast / tank; from stage 2: **splitter** (splits into two shards on death); from stage 3: **spitter** (keeps distance, strafes, spits darts); the table caps at stage 4 and scales by numbers afterwards.
 - __📱 Portrait first, landscape still works__ — portrait uses a 1000×1600 field with a follow camera, landscape keeps the 1600×1000 full-map view (same area, so spawn rates / thresholds / scaling are identical). Hold anywhere on screen to drag a virtual joystick; HUD, card pick and result screens all reflow for portrait.
 - __⏩ In-run speed ×1 / ×2 / ×3__ — the top-right speed button cycles ×1 → ×2 → ×3 (or press `F`), and the pause panel lets you pick any tier directly. It only compresses game time (spawns, cooldowns and stage pacing all scale together) without touching any ratio, and resets to ×1 on every new run.
-- __🧱 One file, zero dependencies, zero build__ — the whole game is `index.html` (~105 KB), Canvas 2D + vanilla JS, no runtime assets; ships a manifest and home-screen icons so it can be added to the Home Screen.
+- __👤 Stage-2 mini-boss "二总": a real-photo cut-out sprite__ — at 1:45 the arena is cleared for him: chase → **0.85s locked-direction charge telegraph** → **pink radial bullet volley** (14 orbs, 20 below half HP); under 50% he enrages (faster, shorter cooldowns); knockback / pull at 12%, chill halved, freeze ×0.35. The stage clock freezes at 3:59 until he dies: killing him heals 30% max HP, drops 20 shards and rolls straight into stage 3. The portrait is a real photo, AI-deblurred and cut out, embedded as a 424×520 WebP.
+- __🧱 One file, zero dependencies, zero build__ — the whole game is `index.html` (~152 KB, including a 31 KB embedded boss sprite), Canvas 2D + vanilla JS, no runtime assets; ships a manifest and home-screen icons so it can be added to the Home Screen.
 
 ## 🕹️ How to play
 
@@ -32,7 +33,7 @@ Play now: **<https://wenpingan.online:37823/>** (HTTPS, opens straight in a mobi
 | Mobile portrait | **Hold anywhere and drag** = virtual joystick; tap a card to pick; top-right `×1` cycles speed (×2 / ×3); `❚❚` = pause; tap "Revive" after going down |
 | Desktop | `WASD` / arrows to move; `1 / 2 / 3` or click to pick a card; `F` cycles speed (×1 → ×2 → ×3); `R` revive; `P` / `Esc` pause; `Space` play again |
 
-A run: 4 grunts at the start → collect green shards to level up → pick one of three (new skill / skill upgrade / crossbow / rune / evolution) → every 2 upgrades unlock one more skill slot (max 4) → 0:33 horde, 1:26 encirclement → one revive per run (60% HP, shoves nearby enemies, 2.6s invulnerability) → game over at 0 HP.
+A run: 4 grunts at the start → collect green shards to level up → pick one of three (new skill / skill upgrade / crossbow / rune / evolution) → every 2 upgrades unlock one more skill slot (max 4) → 0:33 horde, 1:26 encirclement → **stage 2 at 1:45: the 二总 boss fight (clock holds at 3:59, kill him to enter stage 3)** → one revive per run (60% HP, shoves nearby enemies, 2.6s invulnerability) → game over at 0 HP.
 
 Debug parameters (append to URL): `?speed=1..8` fast-forward (multiplies with the in-run speed), `?god=1` ignore damage (for watching VFX / profiling only, not a real difficulty mode).
 
@@ -55,6 +56,7 @@ The GIF on top covers 1:24–1:31: encirclement warning → 400 spawn in a ring 
 | Result (top) | Result (bottom · build / runes / reactions / evolution) | Desktop landscape (1:40 encirclement · full-map view) |
 | --- | --- | --- |
 | ![Result](docs/screenshots/09-result.png) | ![Result bottom](docs/screenshots/10-result-bottom.png) | ![Desktop](docs/screenshots/13-desktop-surge.png) |
+
 
 ## 🌀 Core loop
 
@@ -116,9 +118,10 @@ Single → twin shot → pierce 1 → longbow (+120 range, +15% bolt speed) → 
 | 0:57–1:16 | Pressure | mixed roster |
 | 1:16–1:26 | Pre-encircle | density ramps fast |
 | **1:26–1:45** | **Encirclement** | 400 enemies in a ring, on-screen cap 700 |
-| 1:45–2:00 | Cleanup | spawning stops, clear leftovers & collect shards |
+| 1:45–2:00 | Cleanup | spawning stops, clear leftovers & collect shards; **stage 2 swaps this for the 二总 boss fight** |
 
 - Scripted bursts: 0:01 (4), 0:22 (wedge of 12), 0:33 (ring of 66), 1:26 (ring of 400).
+- Stage-2 mini-boss: enters at 1:45 and clears the arena (leftover mobs and bullets leave, no kills / shards) → chases at 66 → 0.85s locked-direction telegraph, then a 470-speed charge for 0.55s (ends on walls / after 0.55s, 0.7s recovery) → 0.7s wind-up then a 14-orb radial volley (235 speed, 16 dmg) → at 50% HP: speed 84, charge CD 3.2→2.2s, volley CD 5.6→4.2s with 20 orbs. HP 3600 `[PLACEHOLDER]`; knockback ×0.12, chill halved, freeze ×0.35. Clock holds at 3:59 until the kill; on death he heals you 30%, drops 20 shards, clears bullets and starts stage 3 immediately.
 - Clear judgement: **big** = ≥180 kills in 3s with peak ≥280 on screen; **local** = ≥60 in 2s with peak ≥100; **loose** = ≥300 in 6s with peak ≥150. Big/local fire the flash and slow-mo.
 - Monsters: grunt, fast, tank (slow, 14 dmg), splitter (splits into two shards on death, from stage 2), spitter (>300 chases, within 300 strafes, spits a 250-speed dart every 2.8s, from stage 3).
 - Per-stage scaling: HP ×1.52^(n−1), damage +22%, speed +8% (cap 2.05×), density +30%.
@@ -129,7 +132,7 @@ Single → twin shot → pierce 1 → longbow (+120 range, +15% bolt speed) → 
 | --- | --- |
 | Rendering | **Single-file HTML5 Canvas 2D** (`index.html`), vanilla JS, no framework, no build, no external assets |
 | Space | Portrait 1000×1600 / landscape 1600×1000 world coords, scaled to fit; portrait follow camera (lerped, clamped), `dpr` capped at 2 |
-| Art | 100% procedural (hero, 5 monster types, 6 skill effects, telegraphs, particles / floaters / rings); simplified LOD when >240 enemies |
+| Art | Procedural (hero, 5 monster types, 6 skill effects, telegraphs, particles / floaters / rings); simplified LOD when >240 enemies; the mini-boss uses an embedded WebP cut-out (424×520, ~31 KB base64) plus procedural effects |
 | Input | Touch: pointer-event virtual joystick anywhere on screen; keyboard WASD / arrows / digits; identical on both ends |
 | Data | Every number is a constant table at the top of `index.html` (`SKILLS` / `RUNES` / `MAIN` / `PHASES` / `STAGE_ROSTER` / `STAGE_MUL`); no save file, no network |
 | Deploy | Static single page: Python stdlib `ThreadingHTTPServer` + TLS (`deploy/serve.py`), managed by systemd |
@@ -170,8 +173,9 @@ index.html
 ## 🧪 Verification & known edges
 
 - Every number is **`[PLACEHOLDER]`**: verified via headless Chrome score runs, a real keyboard/mouse end-to-end pass, synthetic touch events and multi-size layout checks — **not yet playtested by a human**.
-- Verification scripts live in `dev/`: `run.js` (in-page autopilot scoring), `verify.js` (real keyboard & mouse), `speed.js` (speed button / pause panel / real-time ratio), `btntest.js` (button flow), `mobile_touch.js` / `mobile_sizes.js` (portrait touch + 360×640 / 430×932 / 844×390 layouts), `live_check.js` (live URL mobile simulation), `unit.js` / `unit2.js` (reaction / evolution / nova / meteor unit tests).
-- Latest pass (v0.7): `speed.js` with 0 errors — portrait touch taps cycle `×1 → ×2 → ×3 → ×1`, measured game-time / real-time ratio 1.00 / 2.01 / 3.01 / 1.00, all three tiers selectable in the pause panel (time frozen while paused), "play again" resets speed to ×1, no button overlap on portrait or 1280-wide desktop; a portrait ×3 god-mode run reached 186s with peak 440 enemies, big clear at 1:28.6 and 3 evolutions.
+- Verification scripts live in `dev/`: `run.js` (in-page autopilot scoring), `boss.js` (portrait touch run through the whole 二总 fight: intro → charge / volley telegraphs → enrage → clock held at 4:00 → kill → stage 3 + screenshots), `verify.js` (real keyboard & mouse), `speed.js` (speed button / pause panel / real-time ratio), `btntest.js` (button flow), `mobile_touch.js` / `mobile_sizes.js` (portrait touch + 360×640 / 430×932 / 844×390 layouts), `live_check.js` (live URL mobile simulation), `unit.js` / `unit2.js` (reaction / evolution / nova / meteor unit tests).
+- Latest pass (v0.8): `boss.js` at 390×844 touch, 0 errors — enters at 3:45 (`bossBar` at 112–148px vs HUD chips bottom 91px, no overlap; phase label becomes `BOSS · 二总`) → charge / volley / enrage states cycle as designed → kill on the held 4:00 clock after a 21.5s fight → next frame is stage 3 with banner "第 3 关 · 二总退场", HP topped up and 20 shards on the floor; a real-driving `all` build (4 evolutions, 25 upgrades, not god mode) took **20.3s** and survived into stage 3 (150/150 HP); HP was raised from 2600 to 3600 because the same build cleared 2600 in 16.7s and an `orbit` build in 14.4s.
+- v0.7 pass: `speed.js` with 0 errors — portrait touch taps cycle `×1 → ×2 → ×3 → ×1`, measured game-time / real-time ratio 1.00 / 2.01 / 3.01 / 1.00, all three tiers selectable in the pause panel (time frozen while paused), "play again" resets speed to ×1, no button overlap on portrait; a portrait ×3 god-mode run reached 186s with peak 440 enemies, big clear at 1:28.6 and 3 evolutions.
 - v0.6 baseline: live URL at 390×844 touch simulation — 0 errors, tap start → 409-unit touch drag → first upgrade at 8.3s → autopilot to 1:10 (447 kills, 11 upgrades, 4 skills). Portrait non-god runs died at 104.6 / 202 / 297.3s (stages 1/2/3); big clears at 1:27–1:32 and 3:27–3:32; desktop 1280×800 god-mode 120s run: big clears at 1:28 / 1:31.
 - Known environment note: under headless software rendering with a busy machine, frame rate drops to 15–38fps and run survival time becomes noisy — that is the harness, not the portrait logic.
 - The big clear currently fires reliably at the 1:26 encirclement for every build (kill counts are capped by spawn supply), so build strength shows up in local clears and reaction counts instead. That is a deliberate open question, not a final design.
@@ -197,6 +201,8 @@ qingchang/
 - **Runes are rule-benders, not "+5 attack".** Each one is also an evolution key and a reaction amplifier (Burnheart ↔ burn ↔ Inferno, Break Ice ↔ freeze ↔ Absolute Zero, Conduct ↔ shock ↔ Thunderstorm).
 - **Reactions need two elements on the same enemy.** They only trigger when the second element touches an enemy that already carries the first, pushing you to overlap elements instead of playing them in isolation.
 - **Portrait is the primary scene, not a shrunken landscape.** Portrait switches to a 1000×1600 field with a follow camera (instead of scaling 1600×1000 down to 390px wide where monsters are 10px); both orientations share the same area so spawn rates, thresholds and scaling match exactly.
+- **The mini-boss is a single-target DPS + dodging exam, not a fatter mob.** Hordes test AoE clearing; nothing tested focus fire. 二总's charge corridor and volley ring bring "read the telegraph, then move" back, and the half-HP enrage forces one more decision (keep pouring damage or dodge first). He is a static cut-out sprite + procedural effects (shadow / glow / telegraph lane / shrinking ring / status rings / HP bar) — no skeletal animation; that is the boundary of a single-file prototype, not the final form.
+- **The clock freezes at 4:00 instead of a boss timer.** A timer either kills weak builds or hands them a free pass; freezing the clock means "kill him and the gate opens", and you can grind him down between volleys. The cost is that kiting is theoretically endless, so his chase speed (66) plus the 470-speed charge must always out-threat the player's safe radius.
 - **Shards magnetise and fly back after 1.2s.** Kills from ranged skills (meteors, thrown blades) used to drop shards out of reach and break the upgrade cadence; far shards now return on their own, which saved "first pickup ≤ 15s" and ranged builds.
 - **All numbers are `[PLACEHOLDER]`.** Tuning knobs are at the top of the file; measurements in [docs/开发说明.md](docs/开发说明.md).
 
