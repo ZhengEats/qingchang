@@ -105,7 +105,9 @@ Statuses: **Shock** (on hit, jumps 50% to 2 neighbours for 2.6s), **Burn** (7% p
 
 ### Main weapon: Hunting crossbow (Lv1–8)
 
-Single → twin shot → pierce 1 → longbow (+120 range, +15% bolt speed) → explosive bolts (r 70) → triple shot → piercing blast (r 95) → finisher (+20% damage, 25% chain explosion on kill).
+Auto-aims the nearest enemy; base shot interval 0.40s (scaled by the Rapid rune's cooldown reduction); multiple bolts fan out at a tight 0.07 rad so they converge on the same target.
+
+Single → twin shot (+5% damage) → pierce 1 (damage up) → longbow (+120 range, +15% bolt speed, damage up) → explosive bolts (r 80, 70% damage) → triple shot (damage up) → piercing blast (pierce +1, r 110, 100% damage) → finisher (+25% damage, 25% chain explosion on kill).
 
 ## ⏱️ Stage pacing (120 seconds per stage, looping)
 

@@ -236,7 +236,7 @@ table.res td:first-child{color:#93a8c0;width:44%}
 <script>
 'use strict';
 /* ============================================================
-   清场 · 灰盒原型 v0.8.1  —— 方向 A「五分钟清场流」（2:00 一关 + 分关怪谱；手机竖屏可玩；局内速率 ×1/×2/×3；第 2 关末守关小 boss「二总」，半血破防换表情立绘）
+   清场 · 灰盒原型 v0.8.2  —— 方向 A「五分钟清场流」（2:00 一关 + 分关怪谱；手机竖屏可玩；局内速率 ×1/×2/×3；第 2 关末守关小 boss「二总」双表情；主武器追猎弩加强）
    所有数值均为 [PLACEHOLDER]，只用于验证 fun hypothesis 与验收线。
    调试参数：?speed=N（1–8，加速整局，与局内速率相乘）、?god=1（跳过受伤，仅用于演出与性能验证）
    ============================================================ */
@@ -286,17 +286,18 @@ const EL={
   bolt:{cn:'雷',col:'#c9a8ff'},
 };
 
-/* ---------- 主武器：追猎弩（Lv1–8，质变在 2 / 5 / 8 级） ---------- */
+/* ---------- 主武器：追猎弩（Lv1–8，质变在 2 / 5 / 8 级；v0.8.2 整体加强：射速 / 倍率 / 集束 / 爆炸） ---------- */
 const MAIN={name:'追猎弩',el:'phys',cls:'r-main',ico:'main',max:8,
+  cd:0.40,   // [PLACEHOLDER] 基础射击间隔：0.55→0.40（+37% 射速），并乘 st.cdMul（速射符印）；Lv1 单体 1.0/0.40=2.5 atk/s（原 1.8）
   lv:[null,
     {n:1,pierce:0,ex:0,rng:0,dmg:1.00,note:'单发弩箭'},
-    {n:2,pierce:0,ex:0,rng:0,dmg:1.00,note:'双发：每次多射 1 支'},
-    {n:2,pierce:1,ex:0,rng:0,dmg:1.05,note:'穿甲：弩箭可多穿 1 个敌人'},
-    {n:2,pierce:1,ex:0,rng:120,dmg:1.05,note:'长弓：射程 +120，弹速 +15%'},
-    {n:2,pierce:1,ex:1,rng:120,dmg:1.10,note:'爆裂：命中爆炸（半径 70）'},
-    {n:3,pierce:1,ex:1,rng:120,dmg:1.10,note:'三连发：每次多射 1 支'},
-    {n:3,pierce:2,ex:2,rng:140,dmg:1.20,note:'破甲爆裂：多穿 1 个，爆炸半径 95'},
-    {n:3,pierce:2,ex:2,rng:140,dmg:1.45,note:'终结：伤害 +20%，击杀 25% 连锁爆'},
+    {n:2,pierce:0,ex:0,rng:0,dmg:1.05,note:'双发：每次多射 1 支，伤害 +5%'},
+    {n:2,pierce:1,ex:0,rng:0,dmg:1.15,note:'穿甲：弩箭可多穿 1 个敌人，伤害提升'},
+    {n:2,pierce:1,ex:0,rng:120,dmg:1.25,note:'长弓：射程 +120，弹速 +15%，伤害提升'},
+    {n:2,pierce:1,ex:1,rng:120,dmg:1.35,note:'爆裂：命中爆炸（半径 80），伤害提升'},
+    {n:3,pierce:1,ex:1,rng:120,dmg:1.45,note:'三连发：每次多射 1 支，伤害提升'},
+    {n:3,pierce:2,ex:2,rng:140,dmg:1.60,note:'破甲爆裂：多穿 1 个，爆炸半径 110，伤害提升'},
+    {n:3,pierce:2,ex:2,rng:140,dmg:2.00,note:'终结：伤害 +25%，击杀 25% 连锁爆'},
   ]};
 
 /* ---------- 术式（新技能模块，最多 4 槽，Lv1–5，3 级换行为） ---------- */
@@ -326,7 +327,7 @@ const SKILLS={
 const RUNE_ORDER=['sharp','rapid','breakice','burnheart','conduct','core','storm','gale','ward'];
 const RUNES={
   sharp:{name:'锋刃',cls:'r-out',ico:'sharp',max:999,desc:['技力 +20%，全部技能伤害同源']},
-  rapid:{name:'速射',cls:'r-out',ico:'rapid',max:999,desc:['全技能冷却 −8%']},
+  rapid:{name:'速射',cls:'r-out',ico:'rapid',max:999,desc:['全技能与主武器冷却 −8%']},
   breakice:{name:'破冰',cls:'r-ice',ico:'breakice',max:3,desc:['对减速/冻结目标伤害 +30%','再 +30%','再 +30%']},
   burnheart:{name:'灼心',cls:'r-fire',ico:'burnheart',max:3,desc:['灼烧上限 +1 层，每层使目标受伤 +5%','上限再 +1 层','上限再 +1 层']},
   conduct:{name:'引雷',cls:'r-bolt',ico:'conduct',max:3,desc:['雷伤额外连锁 +1 个目标','再 +1 个','再 +1 个']},
@@ -424,7 +425,7 @@ function computeStats(){
   const r=build.rune, mw=MAIN.lv[build.main]||MAIN.lv[1];
   st={
     atk:12*Math.pow(1.2,r.sharp||0),          // 技力：全部技能的伤害基准
-    cdMul:Math.pow(0.92,r.rapid||0),          // 全技能冷却倍率
+    cdMul:Math.pow(0.92,r.rapid||0),          // 全技能与主武器冷却倍率
     move:235*Math.pow(1.12,r.gale||0),
     magnet:120,
     maxHp:100+25*(r.ward||0),
@@ -1345,10 +1346,10 @@ function update(dt){
       player.aim=base;
       const n=st.mainN;
       for(let i=0;i<n;i++){
-        const a=base+(i-(n-1)/2)*0.16;
+        const a=base+(i-(n-1)/2)*0.07;   // v0.8.2：扇形 0.16→0.07，三连发也能落回同一目标
         bullets.push({x:player.x,y:player.y,vx:Math.cos(a)*st.mainBS,vy:Math.sin(a)*st.mainBS,life:st.mainRange/st.mainBS*1.06,pierce:st.mainPierce,ex:st.mainEx,dmg:st.atk*st.mainDmg,hit:[],dead:false});
       }
-      cdT=0.55;
+      cdT=MAIN.cd*st.cdMul;              // v0.8.2：0.55→0.40，且吃「速射」冷却缩减（原固定 0.55 不吃任何减 CD）
     }else cdT=0;
   }
 
@@ -1379,7 +1380,7 @@ function update(dt){
         if(b.hit.indexOf(e.id)>=0)continue;
         b.hit.push(e.id);
         damage(e,b.dmg,{col:b.kind==='shard'?'#c8f4ff':'#ffe08a'});
-        if(b.ex>0&&!e.dead)explodeAt(b.x,b.y,b.ex===1?70:95,b.ex===1?0.6:0.85,{col:'#ffc078',ringCol:'#ffb066'});
+        if(b.ex>0&&!e.dead)explodeAt(b.x,b.y,b.ex===1?80:110,b.ex===1?0.70:1.00,{col:'#ffc078',ringCol:'#ffb066'});
         if(b.pierce--<=0){b.dead=true;break;}
       }
     }
@@ -1511,7 +1512,7 @@ function hideOverlay(){OV.classList.remove('on');OV.innerHTML='';}
 function showStart(){
   S.state='menu';
   OV.innerHTML=`<div class="panel">
-    <div class="kicker">灰盒原型 v0.8.1 · 方向 A「五分钟清场流」</div>
+    <div class="kicker">灰盒原型 v0.8.2 · 方向 A「五分钟清场流」</div>
     <h1>清场<span>CLEARFIELD</span></h1>
     <p class="lead">一关 2:00，关卡与升级都无限。6 种术式、9 枚符印、6 条进化与冰火雷元素反应，堆出一套属于这局的 build，然后一次性放出去。</p>
     <div class="pills"><span class="pill">无限关卡</span><span class="pill">无限升级</span><span class="pill">6 术式 · 4 槽</span><span class="pill">9 符印</span><span class="pill">6 条进化</span><span class="pill">元素反应</span><span class="pill">2:00 一关</span></div>
