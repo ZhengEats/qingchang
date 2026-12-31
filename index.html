@@ -105,6 +105,30 @@ table.res td:first-child{color:#93a8c0;width:44%}
 .ok{color:#54e39b;font-weight:800}
 .bad{color:#ff6b6b;font-weight:800}
 .row{display:flex;gap:10px;flex-wrap:wrap}
+/* ---------- 排行榜（前三留名） ---------- */
+.lb{margin:0 0 16px;padding:12px 14px;border-radius:12px;background:rgba(12,24,40,.72);border:1px solid #23384f}
+.lbHead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.lbTitle{font-size:14px;font-weight:900;letter-spacing:1px;color:#ffd76a}
+.lbSub{font-size:11px;color:#7f97b2;font-weight:700;letter-spacing:.5px}
+.lbForm{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:8px 10px;border-radius:10px;background:rgba(60,48,20,.42);border:1px solid rgba(255,220,110,.5)}
+.lbBadge{font-size:12px;font-weight:900;color:#ffe08a;letter-spacing:1px;white-space:nowrap}
+.lbInput{flex:1 1 130px;min-width:0;height:38px;padding:0 10px;border-radius:9px;background:#0c1626;border:1px solid #35516f;color:#f1f7ff;font-size:16px;font-weight:700;font-family:inherit;outline:none}
+.lbInput:focus{border-color:#6fd0ff;box-shadow:0 0 0 2px rgba(80,180,255,.25)}
+.lbInput::placeholder{color:#5f7690;font-weight:600}
+.lbBtn{height:38px;padding:0 16px;border-radius:9px;border:0;background:linear-gradient(180deg,#ffd76a,#e0a83a);color:#241a04;font-size:14px;font-weight:900;letter-spacing:1px;white-space:nowrap}
+.lbBtn:active{filter:brightness(.92)}
+.lbDone{font-size:12.5px;font-weight:800;color:#8ee7be;margin:0 0 8px}
+.lbDone.dim{color:#93a8c0;font-weight:700}
+.lbRows{display:grid;gap:2px}
+.lbRow{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:7px;font-size:13px;color:#cfdcec}
+.lbRow .rk{flex:0 0 22px;text-align:center;font-weight:900;color:#6f89a5;font-variant-numeric:tabular-nums}
+.lbRow.r1 .rk{color:#ffd76a}.lbRow.r2 .rk{color:#cfd8e3}.lbRow.r3 .rk{color:#e0a06a}
+.lbRow .nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800;color:#eef5ff}
+.lbRow .tm{flex:0 0 auto;font-weight:900;font-variant-numeric:tabular-nums;color:#ffe08a}
+.lbRow .kl{flex:0 0 62px;text-align:right;font-size:11.5px;color:#8ba3bd;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lbRow.me{background:rgba(80,170,255,.14);box-shadow:inset 0 0 0 1px rgba(110,200,255,.35)}
+.lbRow.me .nm{color:#9fe0ff}
+.lbEmpty{padding:6px 2px;font-size:12.5px;color:#7f97b2}
 .r-phys{color:#9fe8ff}.r-fire{color:#ff9a5a}.r-ice{color:#8fdcff}.r-bolt{color:#c9a8ff}.r-main{color:#ffe76a}.r-evo{color:#ffd76a}
 .card.evo{border-color:rgba(255,215,106,.65);background:linear-gradient(180deg,#2a2412,#1a1608)}
 .card.evo:hover{border-color:#ffe08a;box-shadow:0 12px 34px rgba(255,200,80,.25)}
@@ -239,7 +263,7 @@ table.res td:first-child{color:#93a8c0;width:44%}
 <script>
 'use strict';
 /* ============================================================
-   清场 · 灰盒原型 v0.9.2  —— 方向 A「五分钟清场流」（2:00 一关 + 分关怪谱；手机竖屏可玩；局内速率 ×1/×2/×3；第 2 关末守关小 boss「二总」双表情；主武器追猎弩 Lv6 激光化；环绕刃 Lv5 击碎敌方弹幕；霜环默认全屏）
+   清场 · 灰盒原型 v0.10.0  —— 方向 A「五分钟清场流」（2:00 一关 + 分关怪谱；手机竖屏可玩；局内速率 ×1/×2/×3；第 2 关末守关小 boss「二总」双表情；主武器追猎弩 Lv6 激光化；环绕刃 Lv5 击碎敌方弹幕；霜环默认全屏；本地排行榜前三留名）
    所有数值均为 [PLACEHOLDER]，只用于验证 fun hypothesis 与验收线。
    调试参数：?speed=N（1–8，加速整局，与局内速率相乘）、?god=1（跳过受伤，仅用于演出与性能验证）
    ============================================================ */
@@ -1517,6 +1541,11 @@ CV.addEventListener('pointerup',onPointerEnd);
 CV.addEventListener('pointercancel',onPointerEnd);
 
 window.addEventListener('keydown',e=>{
+  const ae=document.activeElement;
+  if(ae&&ae.tagName==='INPUT'){   // 榜单输入名称中：不触发游戏按键（空格/回车不再重开）
+    if(!e.isComposing&&(e.code==='Enter'||e.code==='NumpadEnter')&&ae.id==='lbName'){e.preventDefault();lbCommit();lbRefresh();}
+    return;
+  }
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].indexOf(e.code)>=0)e.preventDefault();
   keys[e.code]=true;
   if(e.code==='Space'||e.code==='Enter'){
@@ -1557,7 +1586,88 @@ OV.addEventListener('click',e=>{
   else if(act==='revive')doRevive();
   else if(act==='rate')applyRate(b.dataset.rate);
   else if(act==='resume'){S.state='play';hideOverlay();}
-  else if(act==='home'){S.state='menu';showStart();}
+  else if(act==='lbSave'){lbCommit();lbRefresh();}
+  else if(act==='home'){lbAutoCommit();S.state='menu';showStart();}
+});
+
+/* ---------- 排行榜（本地榜单 · localStorage；前三名可留名） ---------- */
+const LB_KEY='qingchang.board.v1', LB_NAME_KEY='qingchang.name.v1', LB_MAX=10;
+let LB_PENDING=null;   // 本局结算成绩 {t,k,st,rank,saved,name}；rank 为进榜名次
+function lbLoad(){
+  try{
+    const a=JSON.parse(localStorage.getItem(LB_KEY)||'[]');
+    return Array.isArray(a)?a.filter(x=>x&&typeof x.t==='number'&&isFinite(x.t)):[];
+  }catch(_){return [];}
+}
+function lbStore(a){try{localStorage.setItem(LB_KEY,JSON.stringify(a));}catch(_){}}
+function lbSort(a){a.sort((x,y)=>(y.t||0)-(x.t||0)||(y.k||0)-(x.k||0));return a;}
+function lbRankOf(t,k,board){let r=1;for(const e of board){if(e.t>t||(e.t===t&&(e.k||0)>k))r++;}return r;}
+function lbPrevName(){try{return localStorage.getItem(LB_NAME_KEY)||'';}catch(_){return '';}}
+function lbEsc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function lbCleanName(s){
+  s=String(s==null?'':s).replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,12).trim();
+  return s||'无名英雄';
+}
+function lbCommit(rawName){   // 把本局成绩按名称写入榜单；返回名次（已存过则直接返回）
+  const p=LB_PENDING;
+  if(!p)return null;
+  if(p.saved)return p.rank;
+  const inp=document.getElementById('lbName');
+  const nm=lbCleanName(rawName!==undefined?rawName:(inp?inp.value:''));
+  const board=lbLoad();
+  p.rank=lbRankOf(p.t,p.k,board);
+  board.push({n:nm,t:p.t,k:p.k,st:p.st||1,d:Date.now()});
+  lbSort(board);
+  lbStore(board.slice(0,LB_MAX));
+  p.saved=true;p.name=nm;
+  try{localStorage.setItem(LB_NAME_KEY,nm);}catch(_){}
+  return p.rank;
+}
+function lbAutoCommit(){   // 离开结算页时，未点「留名」的入榜成绩按输入框内容（或默认名）补登，避免丢榜
+  if(!LB_PENDING)return;
+  if(!LB_PENDING.saved&&LB_PENDING.rank<=3)lbCommit();
+  LB_PENDING=null;
+}
+function lbBlockHTML(){
+  const board=lbLoad();
+  const p=LB_PENDING;
+  const rows=board.map(e=>({n:e.n,t:e.t,k:e.k,me:false}));
+  if(p&&!p.saved&&p.rank<=3){
+    const at=Math.min(p.rank-1,rows.length);
+    rows.splice(at,0,{n:lbCleanName(lbPrevName()),t:p.t,k:p.k,me:true});
+  }else if(p&&p.saved){
+    for(let i=0;i<rows.length;i++){
+      if(rows[i].t===p.t&&rows[i].k===p.k&&rows[i].n===p.name){rows[i].me=true;break;}
+    }
+  }
+  const list=rows.slice(0,LB_MAX).map((e,i)=>{
+    const cls='lbRow'+(i<3?' r'+(i+1):'')+(e.me?' me':'');
+    return `<div class="${cls}"><span class="rk">${i+1}</span><span class="nm">${lbEsc(e.n||'无名英雄')}</span><span class="tm">${fmt(e.t)}</span><span class="kl">${e.k||0} 杀</span></div>`;
+  }).join('');
+  let ctl='';
+  if(p){
+    if(!p.saved&&p.rank<=3){
+      ctl=`<div class="lbForm"><span class="lbBadge">第 ${p.rank} 名 · 进榜了</span><input id="lbName" class="lbInput" type="text" maxlength="12" placeholder="输入名称（最多 12 字）" autocomplete="off" autocapitalize="off" spellcheck="false" value="${lbEsc(lbPrevName())}"><button class="lbBtn" type="button" data-act="lbSave">留名</button></div>`;
+    }else if(!p.saved){
+      ctl=`<div class="lbDone dim">本局第 ${p.rank} 名 · 未进前三（前三名可留名上榜）</div>`;
+    }else{
+      ctl=`<div class="lbDone">已上榜 · 第 ${p.rank} 名「${lbEsc(p.name)}」</div>`;
+    }
+  }
+  return `<div class="lbHead"><span class="lbTitle">排行榜 · TOP ${LB_MAX}</span><span class="lbSub">按存活时长排序 · 同分看击杀 · 前三名可留名</span></div>${ctl}<div class="lbRows">${list||'<div class="lbEmpty">还没有记录 · 前三名会留在榜上</div>'}</div>`;
+}
+function lbRefresh(){
+  const blk=document.getElementById('lbBlock');
+  if(blk)blk.innerHTML=lbBlockHTML();
+}
+OV.addEventListener('input',e=>{
+  if(e.target&&e.target.id==='lbName'&&LB_PENDING&&!LB_PENDING.saved){
+    const row=OV.querySelector('#lbBlock .lbRow.me .nm');
+    if(row)row.textContent=lbCleanName(e.target.value);
+  }
+});
+OV.addEventListener('focusin',e=>{   // 输入框带上次名称预填，聚焦时全选，直接打字即可覆盖
+  if(e.target&&e.target.id==='lbName'){try{e.target.select();}catch(_){}}
 });
 
 /* ---------- 界面 ---------- */
@@ -1565,7 +1675,7 @@ function hideOverlay(){OV.classList.remove('on');OV.innerHTML='';}
 function showStart(){
   S.state='menu';
   OV.innerHTML=`<div class="panel">
-    <div class="kicker">灰盒原型 v0.9.2 · 方向 A「五分钟清场流」</div>
+    <div class="kicker">灰盒原型 v0.10.0 · 方向 A「五分钟清场流」</div>
     <h1>清场<span>CLEARFIELD</span></h1>
     <p class="lead">一关 2:00，关卡与升级都无限。6 种术式、9 枚符印、6 条进化与冰火雷元素反应，堆出一套属于这局的 build，然后一次性放出去。</p>
     <div class="pills"><span class="pill">无限关卡</span><span class="pill">无限升级</span><span class="pill">6 术式 · 4 槽</span><span class="pill">9 符印</span><span class="pill">6 条进化</span><span class="pill">元素反应</span><span class="pill">2:00 一关</span></div>
@@ -1579,7 +1689,9 @@ function showStart(){
       <li><b>速率</b><span>右上角 <kbd>×1</kbd> 按钮循环切换 ×2 / ×3（或按 <kbd>F</kbd>），暂停面板里也可直接选；只压缩游戏时间、不改数值比例，每局重置为 ×1</span></li>
       <li><b>小 boss</b><span>第 2 关 1:45「二总」登台（登台清场）：会冲撞、会撒环形弹幕、半血破防；时钟到 4:00 会停住，击杀才进第 3 关（回 30% 生命 + 掉 20 枚晶片）</span></li>
       <li><b>结算</b><span>没有通关，只有倒下；每关节拍 0:33 怪潮、1:26 围杀圈，每局 1 次复活（点按钮或按 <kbd>R</kbd>），右上角可暂停</span></li>
+      <li><b>榜单</b><span>结算时若存活时长进前三，可输入名称留在本地排行榜（按存活时长排序，同分看击杀；存在本机浏览器里）</span></li>
     </ul>
+    <div id="lbBlock" class="lb">${lbBlockHTML()}</div>
     <button class="big" data-act="start">开始游戏</button>
     <p class="fine">所有数值均为 [PLACEHOLDER]。本原型用于验证 fun hypothesis「清屏必须由玩家攒出来」，以及术式 / 符印 / 进化 / 元素反应在逐关加难、无限升级下的表现。</p>
   </div>`;
@@ -1611,6 +1723,8 @@ function showResult(reason){
   };
   const list=(arr)=>arr.length?arr.length+' 次 @ '+arr.map(fmt).join(' / '):'0';
   const stage=stageAt(S.t);
+  LB_PENDING={t:+S.t.toFixed(1),k:S.kills,st:stage,saved:false,name:''};
+  LB_PENDING.rank=lbRankOf(LB_PENDING.t,LB_PENDING.k,lbLoad());
   const tiles=`<div class="tiles">
     <div class="tile"><div class="k">存活时长</div><div class="v">${fmt(S.t)}</div><div class="s">止步第 ${stage} 关</div></div>
     <div class="tile"><div class="k">击杀</div><div class="v">${S.kills}</div><div class="s">最高连杀 ${S.maxStreak}</div></div>
@@ -1645,6 +1759,7 @@ function showResult(reason){
     <div class="kicker">结算 · HP 归零 · 第 ${stage} 关</div>
     <h2>倒在 ${fmt(S.t)} · 第 ${stage} 关</h2>
     ${tiles}
+    <div id="lbBlock" class="lb">${lbBlockHTML()}</div>
     <table class="res">${rows.join('')}</table>
     <div class="row"><button class="big" data-act="again">再来一局（空格）</button><button class="big ghost" data-act="home">回到开头</button></div>
   </div>`;
@@ -1691,6 +1806,7 @@ function updateHUD(){
 
 /* ---------- 重置 ---------- */
 function reset(){
+  lbAutoCommit();
   syncWorld();
   Object.assign(S,{state:'play',t:0,stage:1,shake:0,kills:0,xp:0,usedUpgrades:0,streak:0,streakT:0,maxStreak:0,reviveUsed:false,flash:0,slowT:0,bossCleared:false});
   build={main:1,sk:{},rune:{},evo:{}};taken=[];computeStats();
@@ -2398,6 +2514,8 @@ window.__GB={
   get prof(){return PROF;},
   get rate(){return rate;},
   setRate(n){applyRate(n);return rate;},
+  board:()=>lbLoad(),
+  lbPending:()=>LB_PENDING,
   auto(){autoInner();return {x:keys.KeyD?1:keys.KeyA?-1:0,y:keys.KeyS?1:keys.KeyW?-1:0};},
   autopilot(v){S.autopilot=Number(v)||0;},
   dbg:{
