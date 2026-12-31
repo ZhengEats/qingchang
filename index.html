@@ -239,7 +239,7 @@ table.res td:first-child{color:#93a8c0;width:44%}
 <script>
 'use strict';
 /* ============================================================
-   清场 · 灰盒原型 v0.9  —— 方向 A「五分钟清场流」（2:00 一关 + 分关怪谱；手机竖屏可玩；局内速率 ×1/×2/×3；第 2 关末守关小 boss「二总」双表情；主武器追猎弩 Lv9 激光化；环绕刃 Lv5 击碎敌方弹幕）
+   清场 · 灰盒原型 v0.9.1  —— 方向 A「五分钟清场流」（2:00 一关 + 分关怪谱；手机竖屏可玩；局内速率 ×1/×2/×3；第 2 关末守关小 boss「二总」双表情；主武器追猎弩 Lv9 激光化；环绕刃 Lv5 击碎敌方弹幕；霜环默认全屏）
    所有数值均为 [PLACEHOLDER]，只用于验证 fun hypothesis 与验收线。
    调试参数：?speed=N（1–8，加速整局，与局内速率相乘）、?god=1（跳过受伤，仅用于演出与性能验证）
    ============================================================ */
@@ -315,7 +315,7 @@ const SKILLS={
     desc:['每 2.4s 劈最密处 1 道雷（160%），附加感电','连锁 +1 个目标','连锁 +2 个目标，落点留 1.5s 电场','连锁 +3 个目标，伤害 200%','连锁 +5 个目标，范围 +30%'],
     evoName:'雷暴',evoRune:'conduct',evoDesc:'同时劈 3 处，落点电场连成持续 3s 的电网'},
   frost:{name:'霜环',el:'ice',cls:'r-ice',ico:'frost',max:5,
-    desc:['以自身为心扩散冰环（160）：减速 25%，叠 2 层冻结 0.8s','半径 190','半径 220，冻结 1.2s','冷却 2.2s，伤害 +30%','半径 260，冻结目标受伤 +30%'],
+    desc:['全屏冰环：减速 25%，叠 2 层冻结 0.8s','冻结延长至 1.0s，伤害提升','冻结 1.2s，伤害提升','冷却 2.2s，伤害 +30%','冻结目标受伤 +30%'],
     evoName:'绝对零度',evoRune:'breakice',evoDesc:'冻结的敌人死亡时碎成冰片，连锁冻结周围'},
   ember:{name:'烬火',el:'fire',cls:'r-fire',ico:'ember',max:5,
     desc:['移动时身后留火带：灼烧 +1，每 0.42s 造成 35% 伤害','火带更宽、持续更久','静止 0.6s 后自燃成火环（半径 95）','火环半径 115，伤害 +20%','灼烧目标死亡时爆燃（半径 85，80%）'],
@@ -623,7 +623,8 @@ function applyChill(e,n){
   e.chillT=2.5;
   if(e.chill>=2){
     if(e.burn>0){reactionMelt(e);return;}
-    e.freezeT=isEvolved('frost')?1.4:(skLv('frost')>=3?1.2:0.8);
+    // v0.9.1：霜环改为默认全屏，等级不再加半径；Lv2 改为冻结 0.8→1.0s（dmg 倍率见霜环施放表）
+    e.freezeT=isEvolved('frost')?1.4:[0,0.8,1.0,1.2,1.2,1.2][clamp(skLv('frost'),0,5)];
     if(e.boss)e.freezeT*=BOSS.freezeMul;        // boss 冻结抗性
     e.chillT=e.freezeT+0.2;
   }
@@ -1126,7 +1127,8 @@ function updateSkills(dt){
     if(sk.frost<=0){
       sk.frost=[0,2.8,2.5,2.5,2.2,2.2][fL]*cm;
       const evo=isEvolved('frost');
-      const R=[0,160,190,220,220,260][fL]*(evo?1.2:1);
+      // v0.9.1：范围默认全屏（覆盖当前可视视口的四角），不再随等级增长
+      const R=screenRadius(player.x,player.y);
       const mul=[0,0.4,0.55,0.7,0.9,1.1][fL]*(evo?1.25:1);
       if(rings.length<48)rings.push({x:player.x,y:player.y,r:R,life:0.5,max:0.5,kind:'frost',col:'#8fdcff'});
       for(const e of enemies){
@@ -1564,7 +1566,7 @@ function hideOverlay(){OV.classList.remove('on');OV.innerHTML='';}
 function showStart(){
   S.state='menu';
   OV.innerHTML=`<div class="panel">
-    <div class="kicker">灰盒原型 v0.9 · 方向 A「五分钟清场流」</div>
+    <div class="kicker">灰盒原型 v0.9.1 · 方向 A「五分钟清场流」</div>
     <h1>清场<span>CLEARFIELD</span></h1>
     <p class="lead">一关 2:00，关卡与升级都无限。6 种术式、9 枚符印、6 条进化与冰火雷元素反应，堆出一套属于这局的 build，然后一次性放出去。</p>
     <div class="pills"><span class="pill">无限关卡</span><span class="pill">无限升级</span><span class="pill">6 术式 · 4 槽</span><span class="pill">9 符印</span><span class="pill">6 条进化</span><span class="pill">元素反应</span><span class="pill">2:00 一关</span></div>
@@ -1725,6 +1727,14 @@ function syncWorld(){                         // 开局按屏幕方向选世界�
 function clampCam(){
   cam.x=view.vw>=W?W/2:clamp(cam.x,view.vw/2,W-view.vw/2);
   cam.y=view.vh>=H?H/2:clamp(cam.y,view.vh/2,H-view.vh/2);
+}
+/* 覆盖当前可视视口的最远圆半径（+24 余量）：霜环「全屏」判定用 */
+function screenRadius(x,y){
+  if(!view.vw||!view.vh)return 700;
+  const hw=view.vw/2,hh=view.vh/2;
+  let m=0;
+  for(const cx of [cam.x-hw,cam.x+hw])for(const cy of [cam.y-hh,cam.y+hh])m=Math.max(m,Math.hypot(cx-x,cy-y));
+  return m+24;
 }
 function resize(){
   dpr=Math.min(window.devicePixelRatio||1,2);
