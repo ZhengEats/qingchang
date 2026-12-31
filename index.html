@@ -233,6 +233,7 @@ table.res td:first-child{color:#93a8c0;width:44%}
 <button id="btnSpeed" type="button" aria-label="游戏速率">×1</button>
 <div id="rotHint">建议竖屏游玩</div>
 <div id="overlay" class="on"></div>
+<script src="boss_face.js"></script>
 <script>
 'use strict';
 /* ============================================================
@@ -397,10 +398,10 @@ const BOSS={
   heal:0.30, crystals:20,     // 击杀奖励：回复 30% 最大生命 + 20 枚晶片
   drawH:4.2,                  // 立绘高度 = r × 4.2 ≈ 244 世界单位（v0.8.1：3.3→4.2 放大为 boss 体量；装下整个上半身）
 };
-const BOSS_IMG=new Image();
-BOSS_IMG.src='';
-
-const BOSS_IMG_ENR=new Image(); BOSS_IMG_ENR.src='';   // 破防表情立绘（半血后替换）
+const BOSS_IMG=new Image();        // 常态立绘
+const BOSS_IMG_ENR=new Image();    // 破防表情立绘（半血后替换）
+/* 真人立绘放在本地 boss_face.js（gitignore，不进公开仓库）；文件缺失时走 drawBoss 里的程序化剪影兜底 */
+if(window.__BOSS_FACE){BOSS_IMG.src=window.__BOSS_FACE.stand||'';BOSS_IMG_ENR.src=window.__BOSS_FACE.enr||'';}
 
 /* ---------- 状态 ---------- */
 const S={state:'menu',t:0,stage:1,shake:0,kills:0,xp:0,usedUpgrades:0,streak:0,streakT:0,maxStreak:0,reviveUsed:false,flash:0,slowT:0};
@@ -1902,7 +1903,14 @@ function drawBoss(e){
   ctx.translate(cx,fy);
   ctx.scale((player.x<cx?-1:1)*sc,sc);
   if(img.complete&&img.naturalWidth>0)ctx.drawImage(img,-bw/2,-bh+bob,bw,bh);
-  else{ctx.fillStyle='#b06a7a';ctx.beginPath();ctx.ellipse(0,-bh*0.45,bw*0.4,bh*0.42,0,0,TAU);ctx.fill();}
+  else{ // 无真人立绘时（如公开仓库版）：程序化兜底剪影，破防换橙红配色
+    const c1=enr?'#ff9440':'#e0708a',c2=enr?'#ffd0a0':'#ffd6e2';
+    ctx.fillStyle=c1;ctx.beginPath();ctx.ellipse(0,-bh*0.43,bw*0.4,bh*0.43,0,0,TAU);ctx.fill();
+    ctx.fillStyle='#3a1420';ctx.beginPath();ctx.ellipse(0,-bh*0.60,bw*0.25,bh*0.22,0,0,TAU);ctx.fill();
+    ctx.fillStyle=c2;ctx.beginPath();ctx.ellipse(0,-bh*0.62,bw*0.19,bh*0.16,0,0,TAU);ctx.fill();
+    ctx.fillStyle='#3a1420';ctx.beginPath();cir(-bw*0.075,-bh*0.63,bw*0.04);cir(bw*0.075,-bh*0.63,bw*0.04);ctx.fill();
+    ctx.fillStyle=c1;ctx.beginPath();ctx.moveTo(-bw*0.32,-bh*0.30);ctx.quadraticCurveTo(0,-bh*0.14,bw*0.32,-bh*0.30);ctx.quadraticCurveTo(0,-bh*0.20,-bw*0.32,-bh*0.30);ctx.closePath();ctx.fill();
+  }
   ctx.restore();
   ctx.globalAlpha=1;
   if(e.fl>0){ctx.fillStyle='rgba(255,255,255,0.24)';ctx.beginPath();ctx.ellipse(cx,e.y-8,e.r*0.95,e.r*1.15,0,0,TAU);ctx.fill();}

@@ -25,7 +25,7 @@ mimetypes.add_type('image/webp', '.webp')
 mimetypes.add_type('application/manifest+json', '.webmanifest')
 
 # 不缓存的入口文件：页面 / manifest / 图标（改版即时生效）
-FRESH = ('/', '/index.html', '/manifest.webmanifest',
+FRESH = ('/', '/index.html', '/boss_face.js', '/manifest.webmanifest',
          '/icon-180.png', '/icon-192.png', '/icon-512.png')
 
 

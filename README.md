@@ -23,8 +23,8 @@ Play now: **<https://wenpingan.online:37823/>** (HTTPS, opens straight in a mobi
 - __👹 The roster changes per stage__ — stage 1: grunt / fast / tank; from stage 2: **splitter** (splits into two shards on death); from stage 3: **spitter** (keeps distance, strafes, spits darts); the table caps at stage 4 and scales by numbers afterwards.
 - __📱 Portrait first, landscape still works__ — portrait uses a 1000×1600 field with a follow camera, landscape keeps the 1600×1000 full-map view (same area, so spawn rates / thresholds / scaling are identical). Hold anywhere on screen to drag a virtual joystick; HUD, card pick and result screens all reflow for portrait.
 - __⏩ In-run speed ×1 / ×2 / ×3__ — the top-right speed button cycles ×1 → ×2 → ×3 (or press `F`), and the pause panel lets you pick any tier directly. It only compresses game time (spawns, cooldowns and stage pacing all scale together) without touching any ratio, and resets to ×1 on every new run.
-- __👤 Stage-2 mini-boss "二总": a real-photo cut-out sprite__ — at 1:45 the arena is cleared for him: chase → **0.85s locked-direction charge telegraph** → **pink radial bullet volley** (14 orbs, 20 below half HP); under 50% he enrages (faster, shorter cooldowns); knockback / pull at 12%, chill halved, freeze ×0.35. The stage clock freezes at 3:59 until he dies: killing him heals 30% max HP, drops 20 shards and rolls straight into stage 3. The portrait is a real photo, AI-deblurred and cut out, embedded as a 424×520 WebP. He is drawn at boss scale (hit radius 50→58, drawn height 165→244 world units), and below half HP his sprite switches to a second "enraged" cut-out (551×520 WebP).
-- __🧱 One file, zero dependencies, zero build__ — the whole game is `index.html` (~171 KB, including ~54 KB of embedded boss sprites with two expressions), Canvas 2D + vanilla JS, no runtime assets; ships a manifest and home-screen icons so it can be added to the Home Screen.
+- __👤 Stage-2 mini-boss "二总": a real-photo cut-out sprite__ — at 1:45 the arena is cleared for him: chase → **0.85s locked-direction charge telegraph** → **pink radial bullet volley** (14 orbs, 20 below half HP); under 50% he enrages (faster, shorter cooldowns); knockback / pull at 12%, chill halved, freeze ×0.35. The stage clock freezes at 3:59 until he dies: killing him heals 30% max HP, drops 20 shards and rolls straight into stage 3. The portrait is a real photo, AI-deblurred and cut out, encoded as a 424×520 WebP, and lives in a local `boss_face.js` (gitignored, not in the public repo). He is drawn at boss scale (hit radius 50→58, drawn height 165→244 world units), and below half HP his sprite switches to a second "enraged" cut-out (551×520 WebP).
+- __🧱 One file, zero dependencies, zero build__ — the whole game is `index.html` (~122 KB), Canvas 2D + vanilla JS, no runtime assets; ships a manifest and home-screen icons so it can be added to the Home Screen. The 二总 portrait is loaded from a local `boss_face.js` (~53 KB, gitignored, not in the public repo; a procedural silhouette is shown when it is missing) — the live site loads it just like the local build.
 
 ## 🕹️ How to play
 
@@ -57,6 +57,7 @@ The GIF on top covers 1:24–1:31: encirclement warning → 400 spawn in a ring 
 | --- | --- | --- |
 | ![Result](docs/screenshots/09-result.png) | ![Result bottom](docs/screenshots/10-result-bottom.png) | ![Desktop](docs/screenshots/13-desktop-surge.png) |
 
+> The 二总 boss screenshots contain a real person's portrait and are not published in this repo; the repo build shows a procedural silhouette instead.
 
 ## 🌀 Core loop
 
@@ -134,7 +135,7 @@ Single → twin shot (+5% damage) → pierce 1 (damage up) → longbow (+120 ran
 | --- | --- |
 | Rendering | **Single-file HTML5 Canvas 2D** (`index.html`), vanilla JS, no framework, no build, no external assets |
 | Space | Portrait 1000×1600 / landscape 1600×1000 world coords, scaled to fit; portrait follow camera (lerped, clamped), `dpr` capped at 2 |
-| Art | Procedural (hero, 5 monster types, 6 skill effects, telegraphs, particles / floaters / rings); simplified LOD when >240 enemies; the mini-boss uses embedded WebP cut-outs (424×520 normal + 551×520 enraged, ~54 KB base64) plus procedural effects |
+| Art | Procedural (hero, 5 monster types, 6 skill effects, telegraphs, particles / floaters / rings); simplified LOD when >240 enemies; the mini-boss uses real-photo cut-outs (424×520 normal + 551×520 enraged WebP) from a local `boss_face.js` (~53 KB, not in the public repo; repo build falls back to a procedural silhouette) plus procedural effects |
 | Input | Touch: pointer-event virtual joystick anywhere on screen; keyboard WASD / arrows / digits; identical on both ends |
 | Data | Every number is a constant table at the top of `index.html` (`SKILLS` / `RUNES` / `MAIN` / `PHASES` / `STAGE_ROSTER` / `STAGE_MUL`); no save file, no network |
 | Deploy | Static single page: Python stdlib `ThreadingHTTPServer` + TLS (`deploy/serve.py`), managed by systemd |

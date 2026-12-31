@@ -12,8 +12,9 @@ URL_MAIN="https://wenpingan.online:37823/"
 URL_FALLBACK="https://wenpingan.online:37821/qingchang/"
 
 cd "$(dirname "$0")/.."
+[ -f boss_face.js ] || { echo "缺少 boss_face.js（二总真人立绘，仅本地有，不入库；线上部署必须带上它）"; exit 1; }
 TAR=/tmp/qingchang.tar.gz
-tar czf "$TAR" index.html manifest.webmanifest icon-180.png icon-192.png icon-512.png -C deploy serve.py qingchang.service
+tar czf "$TAR" index.html boss_face.js manifest.webmanifest icon-180.png icon-192.png icon-512.png -C deploy serve.py qingchang.service
 
 scp -q "$TAR" "$SSH_USER@$HOST:/tmp/qingchang.tar.gz"
 ssh "$SSH_USER@$HOST" "set -e

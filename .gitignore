@@ -13,6 +13,10 @@ nul
 !docs/screenshots/*.png
 !icon-*.png
 
+# 二总真人立绘仅本地与线上使用，不进公开仓库；含真人的 boss 截图同样不入库
+boss_face.js
+docs/screenshots/09-boss*.png
+
 # 系统垃圾
 .DS_Store
 Thumbs.db
