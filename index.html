@@ -107,6 +107,9 @@ table.res td:first-child{color:#93a8c0;width:44%}
 .row{display:flex;gap:10px;flex-wrap:wrap}
 /* ---------- 排行榜（前三留名） ---------- */
 .lb{margin:0 0 16px;padding:12px 14px;border-radius:12px;background:rgba(12,24,40,.72);border:1px solid #23384f}
+.lb.lbTop{margin:0 0 16px;padding:14px 16px;background:linear-gradient(180deg,rgba(20,36,58,.92),rgba(10,20,34,.92));border-color:#2d4868;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.startBtns{display:flex;gap:10px;flex-wrap:wrap}
+.startBtns button{flex:1 1 140px}
 .lbHead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
 .lbTitle{font-size:14px;font-weight:900;letter-spacing:1px;color:#ffd76a}
 .lbSub{font-size:11px;color:#7f97b2;font-weight:700;letter-spacing:.5px}
@@ -263,7 +266,7 @@ table.res td:first-child{color:#93a8c0;width:44%}
 <script>
 'use strict';
 /* ============================================================
-   清场 · 灰盒原型 v0.10.0  —— 方向 A「五分钟清场流」（2:00 一关 + 分关怪谱；手机竖屏可玩；局内速率 ×1/×2/×3；第 2 关末守关小 boss「二总」双表情；主武器追猎弩 Lv6 激光化；环绕刃 Lv5 击碎敌方弹幕；霜环默认全屏；本地排行榜前三留名）
+   清场 · 灰盒原型 v0.10.1  —— 方向 A「五分钟清场流」（2:00 一关 + 分关怪谱；手机竖屏可玩；局内速率 ×1/×2/×3；第 2 关末守关小 boss「二总」双表情；主武器追猎弩 Lv6 激光化；环绕刃 Lv5 击碎敌方弹幕；霜环默认全屏；本地排行榜前三留名；开始页顶部先榜单、规则独立成页）
    所有数值均为 [PLACEHOLDER]，只用于验证 fun hypothesis 与验收线。
    调试参数：?speed=N（1–8，加速整局，与局内速率相乘）、?god=1（跳过受伤，仅用于演出与性能验证）
    ============================================================ */
@@ -1546,6 +1549,10 @@ window.addEventListener('keydown',e=>{
     if(!e.isComposing&&(e.code==='Enter'||e.code==='NumpadEnter')&&ae.id==='lbName'){e.preventDefault();lbCommit();lbRefresh();}
     return;
   }
+  if(S.state==='rules'){   // 规则页：空格 / 回车 / Esc 只负责返回开始页，不开局
+    if(e.code==='Space'||e.code==='Enter'||e.code==='NumpadEnter'||e.code==='Escape'||e.code==='Backspace'){e.preventDefault();showStart();}
+    return;
+  }
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].indexOf(e.code)>=0)e.preventDefault();
   keys[e.code]=true;
   if(e.code==='Space'||e.code==='Enter'){
@@ -1587,6 +1594,8 @@ OV.addEventListener('click',e=>{
   else if(act==='rate')applyRate(b.dataset.rate);
   else if(act==='resume'){S.state='play';hideOverlay();}
   else if(act==='lbSave'){lbCommit();lbRefresh();}
+  else if(act==='rules')showRules();
+  else if(act==='back')showStart();
   else if(act==='home'){lbAutoCommit();S.state='menu';showStart();}
 });
 
@@ -1675,10 +1684,24 @@ function hideOverlay(){OV.classList.remove('on');OV.innerHTML='';}
 function showStart(){
   S.state='menu';
   OV.innerHTML=`<div class="panel">
-    <div class="kicker">灰盒原型 v0.10.0 · 方向 A「五分钟清场流」</div>
-    <h1>清场<span>CLEARFIELD</span></h1>
-    <p class="lead">一关 2:00，关卡与升级都无限。6 种术式、9 枚符印、6 条进化与冰火雷元素反应，堆出一套属于这局的 build，然后一次性放出去。</p>
-    <div class="pills"><span class="pill">无限关卡</span><span class="pill">无限升级</span><span class="pill">6 术式 · 4 槽</span><span class="pill">9 符印</span><span class="pill">6 条进化</span><span class="pill">元素反应</span><span class="pill">2:00 一关</span></div>
+    <div id="lbBlock" class="lb lbTop">${lbBlockHTML()}</div>
+    <div class="brand">
+      <div class="kicker">灰盒原型 v0.10.1 · 方向 A「五分钟清场流」</div>
+      <h1>清场<span>CLEARFIELD</span></h1>
+      <p class="lead">一关 2:00，关卡与升级都无限。6 种术式、9 枚符印、6 条进化与冰火雷元素反应，堆出一套属于这局的 build，然后一次性放出去。</p>
+      <div class="pills"><span class="pill">无限关卡</span><span class="pill">无限升级</span><span class="pill">6 术式 · 4 槽</span><span class="pill">9 符印</span><span class="pill">6 条进化</span><span class="pill">元素反应</span><span class="pill">2:00 一关</span></div>
+    </div>
+    <div class="startBtns"><button class="big" data-act="start">开始游戏</button><button class="big ghost" data-act="rules">游戏规则</button></div>
+    <p class="fine">所有数值均为 [PLACEHOLDER]。本原型用于验证 fun hypothesis「清屏必须由玩家攒出来」，以及术式 / 符印 / 进化 / 元素反应在逐关加难、无限升级下的表现。</p>
+  </div>`;
+  OV.classList.add('on');
+  try{OV.scrollTop=0;}catch(_){}
+}
+function showRules(){
+  S.state='rules';
+  OV.innerHTML=`<div class="panel">
+    <div class="kicker">游戏规则 · 玩法说明</div>
+    <h2>怎么玩<span class="sub">一关 2:00 · 关卡与升级无限 · 倒下即结算</span></h2>
     <ul class="tips">
       <li><b>走位</b><span>按住屏幕任意处拖动（虚拟摇杆）；键盘用 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或方向键</span></li>
       <li><b>术式</b><span>抽到即生效的自动技能：环绕刃、落雷、霜环、烬火、回旋刃、陨星；最多 4 个槽，3 级换行为（环绕刃 Lv5 起可击碎敌方弹幕）</span></li>
@@ -1689,13 +1712,13 @@ function showStart(){
       <li><b>速率</b><span>右上角 <kbd>×1</kbd> 按钮循环切换 ×2 / ×3（或按 <kbd>F</kbd>），暂停面板里也可直接选；只压缩游戏时间、不改数值比例，每局重置为 ×1</span></li>
       <li><b>小 boss</b><span>第 2 关 1:45「二总」登台（登台清场）：会冲撞、会撒环形弹幕、半血破防；时钟到 4:00 会停住，击杀才进第 3 关（回 30% 生命 + 掉 20 枚晶片）</span></li>
       <li><b>结算</b><span>没有通关，只有倒下；每关节拍 0:33 怪潮、1:26 围杀圈，每局 1 次复活（点按钮或按 <kbd>R</kbd>），右上角可暂停</span></li>
-      <li><b>榜单</b><span>结算时若存活时长进前三，可输入名称留在本地排行榜（按存活时长排序，同分看击杀；存在本机浏览器里）</span></li>
+      <li><b>榜单</b><span>结算时若存活时长进前三，可输入名称留在本地排行榜（按存活时长排序，同分看击杀；存在本机浏览器里，开始页顶部就能看到）</span></li>
     </ul>
-    <div id="lbBlock" class="lb">${lbBlockHTML()}</div>
-    <button class="big" data-act="start">开始游戏</button>
+    <div class="startBtns"><button class="big" data-act="back">返回开始页</button></div>
     <p class="fine">所有数值均为 [PLACEHOLDER]。本原型用于验证 fun hypothesis「清屏必须由玩家攒出来」，以及术式 / 符印 / 进化 / 元素反应在逐关加难、无限升级下的表现。</p>
   </div>`;
   OV.classList.add('on');
+  try{OV.scrollTop=0;}catch(_){}
 }
 function showRevive(){
   OV.innerHTML=`<div class="panel"><div class="kicker">HP 归零 · 第 ${stageAt(S.t)} 关</div><h2>你倒下了</h2>
@@ -1767,7 +1790,7 @@ function showResult(reason){
 }
 
 function updateHUD(){
-  if(S.state==='menu'){HUD.classList.add('hide');btnPause.style.display='none';btnSpeed.style.display='none';return;}
+  if(S.state==='menu'||S.state==='rules'){HUD.classList.add('hide');btnPause.style.display='none';btnSpeed.style.display='none';return;}
   HUD.classList.remove('hide');
   btnPause.style.display=(S.state==='play')?'flex':'none';
   btnSpeed.style.display=(S.state==='play')?'flex':'none';
@@ -2418,7 +2441,7 @@ function render(){
   ctx.setTransform(1,0,0,1,0,0);
   if(vigCv)ctx.drawImage(vigCv,0,0);
   const hurt=Math.max(player.hurtT>0?player.hurtT/0.35:0,(player.hp>0&&player.hp<player.maxHp*0.3&&S.state==='play')?0.3+0.12*Math.sin(S.t*6):0);
-  if(hurt>0&&hurtCv&&S.state!=='menu'){
+  if(hurt>0&&hurtCv&&S.state!=='menu'&&S.state!=='rules'){
     ctx.globalAlpha=Math.min(0.85,hurt);
     ctx.drawImage(hurtCv,0,0);
     ctx.globalAlpha=1;
