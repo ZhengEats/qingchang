@@ -121,6 +121,8 @@ table.res td:first-child{color:#93a8c0;width:44%}
 .sk.r-main{border-color:rgba(255,225,110,.5);color:#ffe76a}
 .sk.evo{border-color:#ffd76a;box-shadow:0 0 12px rgba(255,205,90,.55);color:#ffe29a}
 .sk.evo .lv{color:#ffe08a}
+.sk.laser{border-color:#5fe8ff;box-shadow:0 0 12px rgba(95,232,255,.6);color:#c8fbff}
+.sk.laser .lv{color:#c8fbff}
 #hEnergy{display:none;color:#cfdcff;border-color:rgba(160,170,255,.5);background:rgba(26,22,54,.6)}
 #hEnergy.on{display:inline-flex}
 /* 守关小 boss 血条（顶部居中） */
@@ -237,7 +239,7 @@ table.res td:first-child{color:#93a8c0;width:44%}
 <script>
 'use strict';
 /* ============================================================
-   清场 · 灰盒原型 v0.8.2  —— 方向 A「五分钟清场流」（2:00 一关 + 分关怪谱；手机竖屏可玩；局内速率 ×1/×2/×3；第 2 关末守关小 boss「二总」双表情；主武器追猎弩加强）
+   清场 · 灰盒原型 v0.9  —— 方向 A「五分钟清场流」（2:00 一关 + 分关怪谱；手机竖屏可玩；局内速率 ×1/×2/×3；第 2 关末守关小 boss「二总」双表情；主武器追猎弩 Lv9 激光化；环绕刃 Lv5 击碎敌方弹幕）
    所有数值均为 [PLACEHOLDER]，只用于验证 fun hypothesis 与验收线。
    调试参数：?speed=N（1–8，加速整局，与局内速率相乘）、?god=1（跳过受伤，仅用于演出与性能验证）
    ============================================================ */
@@ -287,9 +289,10 @@ const EL={
   bolt:{cn:'雷',col:'#c9a8ff'},
 };
 
-/* ---------- 主武器：追猎弩（Lv1–8，质变在 2 / 5 / 8 级；v0.8.2 整体加强：射速 / 倍率 / 集束 / 爆炸） ---------- */
-const MAIN={name:'追猎弩',el:'phys',cls:'r-main',ico:'main',max:8,
+/* ---------- 主武器：追猎弩（Lv1–9，质变在 2 / 5 / 8 / 9 级；9 级激光化） ---------- */
+const MAIN={name:'追猎弩',el:'phys',cls:'r-main',ico:'main',max:9,
   cd:0.40,   // [PLACEHOLDER] 基础射击间隔：0.55→0.40（+37% 射速），并乘 st.cdMul（速射符印）；Lv1 单体 1.0/0.40=2.5 atk/s（原 1.8）
+  laserDps:26, // [PLACEHOLDER] Lv9 激光：每秒 26 倍技力（每 0.08s×cdMul 结算一次，吃速射）；Lv8 三连爆裂单体约 22.5 倍/秒，激光 +15% 单体并贯穿整条直线
   lv:[null,
     {n:1,pierce:0,ex:0,rng:0,dmg:1.00,note:'单发弩箭'},
     {n:2,pierce:0,ex:0,rng:0,dmg:1.05,note:'双发：每次多射 1 支，伤害 +5%'},
@@ -299,14 +302,15 @@ const MAIN={name:'追猎弩',el:'phys',cls:'r-main',ico:'main',max:8,
     {n:3,pierce:1,ex:1,rng:120,dmg:1.45,note:'三连发：每次多射 1 支，伤害提升'},
     {n:3,pierce:2,ex:2,rng:140,dmg:1.60,note:'破甲爆裂：多穿 1 个，爆炸半径 110，伤害提升'},
     {n:3,pierce:2,ex:2,rng:140,dmg:2.00,note:'终结：伤害 +25%，击杀 25% 连锁爆'},
+    {n:3,pierce:2,ex:2,rng:140,dmg:2.00,laser:1,note:'激光化：锁定最近敌人发射持续光束，贯穿直线上的所有敌人（每秒 26 倍技力，吃射速）'},
   ]};
 
 /* ---------- 术式（新技能模块，最多 4 槽，Lv1–5，3 级换行为） ---------- */
 const SKILL_ORDER=['orbit','bolt','frost','ember','boom','meteor'];
 const SKILLS={
   orbit:{name:'环绕刃',el:'phys',cls:'r-phys',ico:'orbit',max:5,
-    desc:['2 把弧刃绕身旋转，切割并击退敌人','3 把弧刃','4 把弧刃，每 1.4s 甩出一枚刃片','5 把弧刃，环绕半径与伤害提升','6 把弧刃，转速 +30%'],
-    evoName:'剑轮',evoRune:'sharp',evoDesc:'8 把刃常驻，每 1.2s 向四周射出一圈飞刃'},
+    desc:['2 把弧刃绕身旋转，切割并击退敌人','3 把弧刃','4 把弧刃，每 1.4s 甩出一枚刃片','5 把弧刃，环绕半径与伤害提升','6 把弧刃，转速 +30%；弧刃可击碎敌方弹幕'],
+    evoName:'剑轮',evoRune:'sharp',evoDesc:'8 把刃常驻，每 1.2s 向四周射出一圈飞刃；弧刃可击碎敌方弹幕'},
   bolt:{name:'落雷',el:'bolt',cls:'r-bolt',ico:'bolt',max:5,
     desc:['每 2.4s 劈最密处 1 道雷（160%），附加感电','连锁 +1 个目标','连锁 +2 个目标，落点留 1.5s 电场','连锁 +3 个目标，伤害 200%','连锁 +5 个目标，范围 +30%'],
     evoName:'雷暴',evoRune:'conduct',evoDesc:'同时劈 3 处，落点电场连成持续 3s 的电网'},
@@ -412,6 +416,7 @@ let zones=[],booms=[],meteorWarns=[],bolts=[],sparks=[],novaFx=[],pendingExplosi
 let sk={},energy=0;
 const DBG={burn:0,chill:0,shock:0,meltFail:0,fireTick:0,fireHit:0,fieldTick:0,fieldHit:0};
 let cdT=0,eid=0,lastBig=-9,lastSmall=-9,lastLoose=-9;
+let laserOn=false,laserA=0,laserLen=0;   // 主武器 Lv9 激光：当前帧是否开火 / 朝向 / 长度（绘制用）
 let bannerTxt='',bannerCol='#fff',bannerUntil=0;
 let botDir=0,botCommitT=0;
 const keys={};
@@ -419,7 +424,7 @@ const joy={active:false,id:null,sx:0,sy:0,x:0,y:0};
 
 const T={firstKill:null,firstPickup:null,move3s:0,firstOfferShownAt:null,firstOfferDwell:null,
   upgradeTimes:[],bigClears:[],smallClears:[],looseClears:[],peakEnemies:0,moveAt3s:0,
-  deathT:null,endReason:null,reactions:{melt:0,overload:0,super:0},evoTimes:[],coreNova:0,coreMeteor:0,k3max:0,k2max:0,bossSpawnT:null,bossKillT:null,bossEnrT:null,bossFightT:null};
+  deathT:null,endReason:null,reactions:{melt:0,overload:0,super:0},evoTimes:[],coreNova:0,coreMeteor:0,k3max:0,k2max:0,bossSpawnT:null,bossKillT:null,bossEnrT:null,bossFightT:null,shatter:0,laserAt:null};
 
 /* ---------- 数值汇总 ---------- */
 function computeStats(){
@@ -431,7 +436,7 @@ function computeStats(){
     magnet:120,
     maxHp:100+25*(r.ward||0),
     invDur:0.6+0.2*(r.ward||0),
-    mainN:mw.n,mainPierce:mw.pierce,mainEx:mw.ex,mainDmg:mw.dmg,
+    mainN:mw.n,mainPierce:mw.pierce,mainEx:mw.ex,mainDmg:mw.dmg,mainLaser:!!mw.laser,
     mainRange:560+mw.rng,mainBS:mw.rng>0?620*1.15:620,
   };
 }
@@ -808,7 +813,7 @@ function rollOffer(){
     if(skLv(id)===0){if(owned<slots)push('skill',id,36);}
     else if(skLv(id)<5)push('sup',id,42);
   }
-  if(build.main<8)push('main',null,22);
+  if(build.main<MAIN.max)push('main',null,build.main>=8?28:22);
   for(const id of RUNE_ORDER){
     if((build.rune[id]||0)<RUNES[id].max)push('rune',id,(id==='ward'||id==='sharp'||id==='rapid')?14:20);
   }
@@ -841,7 +846,7 @@ function cardView(c){
   }
   if(c.type==='main'){
     const cur=build.main,nx=MAIN.lv[cur+1];
-    return {cls:'r-main',tag:'主武器',lv:'Lv '+cur+' → '+(cur+1),name:MAIN.name,desc:nx.note,ico:MAIN.ico};
+    return {cls:'r-main',tag:'主武器'+(nx.laser?' · 终极':''),lv:'Lv '+cur+' → '+(cur+1),name:MAIN.name+(nx.laser?' → 激光':''),desc:nx.note,ico:MAIN.ico};
   }
   if(c.type==='rune'){
     const r=RUNES[c.id],cur=build.rune[c.id]||0;
@@ -871,7 +876,7 @@ function applyCard(c){
   const beforeMax=st.maxHp;
   if(c.type==='skill')build.sk[c.id]=1;
   else if(c.type==='sup')build.sk[c.id]=skLv(c.id)+1;
-  else if(c.type==='main')build.main=Math.min(8,build.main+1);
+  else if(c.type==='main')build.main=Math.min(MAIN.max,build.main+1);
   else if(c.type==='rune')build.rune[c.id]=(build.rune[c.id]||0)+1;
   else if(c.type==='evo'){build.evo[c.id]=1;T.evoTimes.push(+S.t.toFixed(1));}
   computeStats();
@@ -894,6 +899,10 @@ function pickCard(i){
   if(c.type==='evo'){
     bannerTxt='进化 · '+SKILLS[c.id].evoName;bannerCol='#ffd76a';bannerUntil=S.t+2.4;
     S.shake=Math.max(S.shake,10);S.flash=Math.max(S.flash,0.3);
+  }else if(c.type==='main'&&st.mainLaser){
+    T.laserAt=+S.t.toFixed(1);
+    bannerTxt='主武器进化 · 追猎弩 · 激光';bannerCol='#8ff4ff';bannerUntil=S.t+2.4;
+    S.shake=Math.max(S.shake,8);S.flash=Math.max(S.flash,0.25);
   }
   hideOverlay();S.state='play';
   if(S.xp>=needFor(S.usedUpgrades))openUpgrade();
@@ -904,7 +913,7 @@ function gainXpCheck(){
 }
 function renderSkillBar(){
   const el=document.getElementById('hSkills');if(!el)return;
-  let h=`<div class="sk r-main"><span class="k">主</span>${ICON.main}<span class="lv">${build.main}</span></div>`;
+  let h=`<div class="sk r-main${st.mainLaser?' laser':''}"><span class="k">主</span>${ICON.main}<span class="lv">${build.main}</span></div>`;
   const owned=SKILL_ORDER.filter(id=>skLv(id)>0);
   for(const id of owned){
     const sv=SKILLS[id],evo=isEvolved(id);
@@ -1052,6 +1061,7 @@ function updateSkills(dt){
     const R=evo?86:76+(oL>=4?10:0);
     sk.orbitA=(sk.orbitA||0)+dt*(evo?3.0:2.2)*(oL>=5?1.3:1);
     const mul=(oL>=4?1.15:1)*(evo?1.25:1);
+    const breakBullets=oL>=5;               // v0.9：Lv5 起弧刃可击碎敌方弹幕（剑轮继承）
     for(let i=0;i<n;i++){
       const a=sk.orbitA+i/n*TAU;
       const bx=player.x+Math.cos(a)*R,by=player.y+Math.sin(a)*R;
@@ -1062,6 +1072,19 @@ function updateSkills(dt){
           e.orbitCd=S.t+0.45;
           damage(e,st.atk*0.9*mul,{col:'#c8f4ff'});
           if(!e.dead){const d=Math.hypot(e.x-player.x,e.y-player.y)||1,kb=e.boss?BOSS.weight:1;e.x=clamp(e.x+(e.x-player.x)/d*8*kb,e.r,W-e.r);e.y=clamp(e.y+(e.y-player.y)/d*8*kb,e.r,H-e.r);}
+        }
+      }
+      if(breakBullets){
+        for(let k=ebullets.length-1;k>=0;k--){
+          const eb=ebullets[k];
+          const dx=eb.x-bx,dy=eb.y-by,rr=eb.r+15;
+          if(dx*dx+dy*dy<=rr*rr){
+            ebullets.splice(k,1);
+            const col=eb.kind==='boss'?'#ffb0c4':'#9fe6f8';
+            addParticles(eb.x,eb.y,col,4);
+            if(rings.length<40)rings.push({x:eb.x,y:eb.y,r:16,life:0.16,max:0.16,col:col});
+            T.shatter++;
+          }
         }
       }
     }
@@ -1333,9 +1356,37 @@ function update(dt){
   }
   if(S.state!=='play')return;
 
-  /* 自动开火：主武器（追猎弩） */
+  /* 自动开火：主武器（追猎弩 → Lv9 激光化） */
   cdT-=dt;
-  if(cdT<=0){
+  if(st.mainLaser){
+    // 激光：锁定射程内最近敌人，对整条直线上的敌人分段结算（无弹道、瞬发贯穿）
+    let best=null,bd=st.mainRange*st.mainRange;
+    for(const e of enemies){
+      if(e.dead)continue;
+      const dx=e.x-player.x,dy=e.y-player.y,d2=dx*dx+dy*dy;
+      if(d2<bd){bd=d2;best=e;}
+    }
+    if(best){
+      const base=Math.atan2(best.y-player.y,best.x-player.x);
+      player.aim=base;
+      laserOn=true;laserA=base;laserLen=st.mainRange;
+      cdT=0;
+      sk.laserTick=(sk.laserTick===undefined?0:sk.laserTick)-dt;
+      const tick=0.08*st.cdMul;           // 0.08s 一跳，吃速射冷却（跳更密 = 真 DPS 更高）
+      if(sk.laserTick<=0){
+        sk.laserTick=tick;
+        const ux=Math.cos(base),uy=Math.sin(base),half=15;
+        const dmg=st.atk*MAIN.laserDps*0.08;  // 固定按 0.08s 算每跳伤害，间隔由 cdMul 缩短
+        for(const e of enemies){
+          if(e.dead)continue;
+          const rx=e.x-player.x,ry=e.y-player.y;
+          const along=rx*ux+ry*uy;
+          if(along<-e.r||along>st.mainRange+e.r)continue;
+          if(Math.abs(rx*uy-ry*ux)<=e.r+half)damage(e,dmg,{col:'#8ff4ff'});
+        }
+      }
+    }else{laserOn=false;sk.laserTick=0;cdT=0;}
+  }else if(cdT<=0){
     let best=null,bd=st.mainRange*st.mainRange;
     for(const e of enemies){
       if(e.dead)continue;
@@ -1513,13 +1564,14 @@ function hideOverlay(){OV.classList.remove('on');OV.innerHTML='';}
 function showStart(){
   S.state='menu';
   OV.innerHTML=`<div class="panel">
-    <div class="kicker">灰盒原型 v0.8.2 · 方向 A「五分钟清场流」</div>
+    <div class="kicker">灰盒原型 v0.9 · 方向 A「五分钟清场流」</div>
     <h1>清场<span>CLEARFIELD</span></h1>
     <p class="lead">一关 2:00，关卡与升级都无限。6 种术式、9 枚符印、6 条进化与冰火雷元素反应，堆出一套属于这局的 build，然后一次性放出去。</p>
     <div class="pills"><span class="pill">无限关卡</span><span class="pill">无限升级</span><span class="pill">6 术式 · 4 槽</span><span class="pill">9 符印</span><span class="pill">6 条进化</span><span class="pill">元素反应</span><span class="pill">2:00 一关</span></div>
     <ul class="tips">
       <li><b>走位</b><span>按住屏幕任意处拖动（虚拟摇杆）；键盘用 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或方向键</span></li>
-      <li><b>术式</b><span>抽到即生效的自动技能：环绕刃、落雷、霜环、烬火、回旋刃、陨星；最多 4 个槽，3 级换行为</span></li>
+      <li><b>术式</b><span>抽到即生效的自动技能：环绕刃、落雷、霜环、烬火、回旋刃、陨星；最多 4 个槽，3 级换行为（环绕刃 Lv5 起可击碎敌方弹幕）</span></li>
+      <li><b>主武器</b><span>追猎弩自动射击，最高 Lv9：Lv8 之后再升一级「激光化」，改为锁定最近敌人发射贯穿整条直线的持续光束</span></li>
       <li><b>搭配</b><span>满级术式 + 指定符印 → 进化；冰火雷状态叠在同一批怪身上 → 融化 / 超载 / 超导</span></li>
       <li><b>升级</b><span>拾取绿色晶片，攒满后三选一（点卡片，或按 <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>）</span></li>
       <li><b>怪谱</b><span>第 1 关：角魔 / 飞虫 / 重甲；第 2 关起加入裂虫（死后分裂 2 只小裂虫）；第 3 关起加入吐刺虫（保持距离吐刺）</span></li>
@@ -1580,7 +1632,7 @@ function showResult(reason){
   rows.push(mk('复活',S.reviveUsed?'已使用':'未使用',null));
   rows.push(mk('守关小 boss · 二总',T.bossKillT!==null?('击杀 @ '+fmt(T.bossKillT)+(T.bossKillT>=239.5?'（卡 4:00）':'')+' · 战斗 '+T.bossFightT+'s'):(T.bossSpawnT!==null?('未击杀（剩余 '+Math.ceil((bossOf()?bossOf().hp:1)/(bossOf()?bossOf().maxHp:BOSS.hp)*100)+'%）'):'未遭遇（未到第 2 关 1:45）'),T.bossKillT!==null?true:null));
   (function(){
-    const parts=[MAIN.name+' Lv'+build.main];
+    const parts=[MAIN.name+(st.mainLaser?'·激光':'')+' Lv'+build.main];
     for(const id of SKILL_ORDER){const l=skLv(id);if(l)parts.push((isEvolved(id)?SKILLS[id].evoName:SKILLS[id].name)+' Lv'+l+(isEvolved(id)?'★':''));}
     rows.push(mk('本局 build',parts.join(' · '),null));
     const rr=RUNE_ORDER.filter(id=>build.rune[id]).map(id=>RUNES[id].name+(build.rune[id]>1?'×'+build.rune[id]:''));
@@ -1644,14 +1696,15 @@ function reset(){
   Object.assign(player,{x:W/2,y:H/2,hp:st.maxHp,maxHp:st.maxHp,inv:1.0,aim:-Math.PI/2,walk:0,moving:false,hurtT:0});
   enemies=[];bullets=[];crystals=[];parts=[];floats=[];rings=[];hist=[];ebullets=[];
   zones=[];booms=[];meteorWarns=[];bolts=[];sparks=[];novaFx=[];pendingExplosions=[];
-  sk={orbitA:0,orbitShard:0.6,bolt:0.5,frost:0.6,boom:0.8,meteor:1.2,emberDrop:0.12,emberAura:0,stormT:-9};
+  sk={orbitA:0,orbitShard:0.6,bolt:0.5,frost:0.6,boom:0.8,meteor:1.2,emberDrop:0.12,emberAura:0,stormT:-9,laserTick:0};
+  laserOn=false;laserA=0;laserLen=0;
   energy=0;
   spawnAcc={grunt:0,fast:0,tank:0,splitter:0,spitter:0};burstDone={};warnDone={};
   cdT=0;eid=0;lastBig=-9;lastSmall=-9;lastLoose=-9;
   bannerTxt='';bannerUntil=0;offer=[];releaseJoy();
   applyRate(1);                                  // 每局重置为 ×1，避免新一局开局就高速
   cam.x=player.x;cam.y=player.y;if(view.follow)clampCam();
-  Object.assign(T,{firstKill:null,firstPickup:null,move3s:0,firstOfferShownAt:null,firstOfferDwell:null,upgradeTimes:[],bigClears:[],smallClears:[],looseClears:[],peakEnemies:0,deathT:null,endReason:null,reactions:{melt:0,overload:0,super:0},evoTimes:[],coreNova:0,coreMeteor:0,k3max:0,k2max:0,bossSpawnT:null,bossKillT:null,bossEnrT:null,bossFightT:null});
+  Object.assign(T,{firstKill:null,firstPickup:null,move3s:0,firstOfferShownAt:null,firstOfferDwell:null,upgradeTimes:[],bigClears:[],smallClears:[],looseClears:[],peakEnemies:0,deathT:null,endReason:null,reactions:{melt:0,overload:0,super:0},evoTimes:[],coreNova:0,coreMeteor:0,k3max:0,k2max:0,bossSpawnT:null,bossKillT:null,bossEnrT:null,bossFightT:null,shatter:0,laserAt:null});
   renderSkillBar();
   hideOverlay();
 }
@@ -2026,6 +2079,26 @@ function drawStatus(e,lod){
     ctx.beginPath();ctx.arc(e.x,e.y,r*1.28,0,TAU);ctx.stroke();ctx.setLineDash([]);
   }
 }
+function drawLaser(){
+  if(!laserOn)return;
+  const x0=player.x+Math.cos(laserA)*player.r*0.6,y0=player.y+Math.sin(laserA)*player.r*0.6;
+  const x1=player.x+Math.cos(laserA)*laserLen,y1=player.y+Math.sin(laserA)*laserLen;
+  const pu=0.5+0.5*Math.sin(S.t*38);
+  ctx.lineCap='round';
+  ctx.globalAlpha=0.20;ctx.strokeStyle='#4fd8ff';ctx.lineWidth=32+5*pu;
+  ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+  ctx.globalAlpha=0.55;ctx.strokeStyle='#a6f4ff';ctx.lineWidth=14+2.5*pu;
+  ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+  ctx.globalAlpha=1;ctx.strokeStyle='#ffffff';ctx.lineWidth=5.5+1.5*pu;
+  ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+  const g=ctx.createRadialGradient(x1,y1,2,x1,y1,34);
+  g.addColorStop(0,'rgba(205,252,255,0.85)');g.addColorStop(1,'rgba(120,230,255,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x1,y1,34,0,TAU);ctx.fill();
+  ctx.fillStyle='rgba(220,252,255,0.92)';ctx.beginPath();ctx.arc(x0,y0,9+2*pu,0,TAU);ctx.fill();
+  // 枪口聚能环
+  ctx.strokeStyle='rgba(160,244,255,0.75)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(x0,y0,15+3*pu,0,TAU);ctx.stroke();
+}
 function drawOrbit(){
   const oL=skLv('orbit');if(oL<=0)return;
   const evo=isEvolved('orbit');
@@ -2150,6 +2223,7 @@ function render(){
   }
 
   /* 技能特效层（在敌人之上） */
+  drawLaser();
   drawMeteorWarns();
   drawOrbit();
   drawBooms();
